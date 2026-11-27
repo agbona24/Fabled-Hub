@@ -28,6 +28,8 @@ export function Hero() {
     return () => clearTimeout(timer);
   }, [index]);
 
+  const onDark = slides[index].wide === "dark" || slides[index].wide === "photo";
+
   return (
     <section aria-roledescription="carousel" className="@container relative overflow-hidden bg-[#f8e4e1] md:mx-3 md:mt-3 md:rounded-3xl">
       <div
@@ -37,6 +39,21 @@ export function Hero() {
       >
         {slides.map((slide, i) => {
           const Title = i === 0 ? "h1" : "h2";
+          if (slide.wide === "photo") {
+            return (
+              <div key={slide.image} inert={i !== index} className="relative aspect-[792/430] min-h-52 w-full shrink-0 snap-center bg-plum md:aspect-[12/5]">
+                <Image src={slide.image} alt="" fill sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover object-[40%_15%]" />
+                {/* Light shading in the left corners only, so the model stays clear. */}
+                <div className="absolute inset-0 bg-radial-[at_0%_0%] from-black/50 to-transparent to-40%" />
+                <Title className="absolute top-[3.5cqw] left-[4cqw] font-serif text-[min(5.6cqw,3.5rem)] leading-none whitespace-nowrap text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.5)]">
+                  {slide.title.join(" ")}
+                </Title>
+                <Link href="/shop?category=night" transitionTypes={["nav-forward"]} className="press absolute bottom-[4cqw] left-[4cqw] flex h-[clamp(1.75rem,6cqw,3rem)] items-center gap-2 rounded-full bg-white px-[clamp(0.9rem,3.5cqw,2rem)] text-[clamp(0.75rem,2.8cqw,1.15rem)] font-semibold text-plum shadow-lg hover:bg-blush">
+                  Shop Now <ArrowIcon className="size-[1.2em]" />
+                </Link>
+              </div>
+            );
+          }
           return (
             <div key={slide.image} inert={i !== index} className={`relative aspect-[792/430] min-h-52 w-full shrink-0 snap-center md:aspect-[12/5] ${slide.wide === "dark" ? "bg-plum text-white" : "bg-linear-to-r from-[#fbeae8] to-[#e9c8c0]"}`}>
               <div className={`absolute inset-y-0 right-0 ${slide.wide ? "w-full" : "w-[53%] mask-l-from-70% md:w-[46%]"}`}>
@@ -70,7 +87,7 @@ export function Hero() {
       <div className="absolute inset-x-0 bottom-0.5 flex justify-center md:bottom-3">
         {slides.map((slide, i) => (
           <button key={slide.image} type="button" onClick={() => show(i)} aria-label={`Show slide ${i + 1}`} aria-current={i === index} className="p-1.5">
-            <span className={`block h-2 rounded-full shadow transition-all duration-300 ${i === index ? (slides[index].wide === "dark" ? "w-5 bg-white" : "w-5 bg-plum") : slides[index].wide === "dark" ? "w-2 bg-white/50" : "w-2 bg-white"}`} />
+            <span className={`block h-2 rounded-full shadow transition-all duration-300 ${i === index ? (onDark ? "w-5 bg-white" : "w-5 bg-plum") : onDark ? "w-2 bg-white/50" : "w-2 bg-white"}`} />
           </button>
         ))}
       </div>
