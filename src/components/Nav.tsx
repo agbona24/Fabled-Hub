@@ -1,0 +1,51 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cartStore } from "@/lib/store";
+import { CartIcon, HeartIcon, HomeIcon, SearchIcon } from "./icons";
+
+const tabs = [
+  { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/shop", label: "Shop", Icon: SearchIcon },
+  { href: "/saved", label: "Saved", Icon: HeartIcon },
+  { href: "/cart", label: "Cart", Icon: CartIcon },
+];
+
+export function NavLinks() {
+  const pathname = usePathname();
+  const count = Object.values(cartStore.use()).reduce((sum, quantity) => sum + quantity, 0);
+
+  return tabs.map(({ href, label, Icon }) => {
+    const active = pathname === href;
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={`press flex flex-1 flex-col items-center gap-0.5 px-2 py-1 text-[0.7rem] font-semibold transition-colors ${active ? "text-plum" : "text-neutral-500"}`}
+      >
+        <span className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${active ? "bg-blush" : ""}`}>
+          <Icon className="size-6" />
+          {href === "/cart" && count > 0 && (
+            <span key={count} className="pop absolute -top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+              {count}
+              <span className="sr-only"> items</span>
+            </span>
+          )}
+        </span>
+        {label}
+      </Link>
+    );
+  });
+}
+
+// Bottom tab bar on phones. Product screens show a buy bar there instead.
+export function TabBar() {
+  if (usePathname().startsWith("/product/")) return null;
+  return (
+    <nav aria-label="Main" style={{ viewTransitionName: "tab-bar" }} className="fixed inset-x-0 bottom-0 z-20 flex border-t border-blush bg-white/95 px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden">
+      <NavLinks />
+    </nav>
+  );
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6d3d8"/><stop offset="1" stop-color="#d595a0"/></linearGradient></defs>
+<rect width="400" height="400" fill="url(#g)"/>
+<g fill="#fff" opacity=".55"><circle cx="200" cy="128" r="56.00000000000001"/><path d="M80 400C80 152 320 152 320 400Z"/></g>
+<text x="200" y="328" text-anchor="middle" font-family="sans-serif" font-size="30" fill="#4a0d34">Accessories</text>
+</svg>
