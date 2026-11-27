@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Customer } from "./order-message";
 
 // Small browser-saved store, so the cart and wishlist survive a page refresh.
 function createStore<T>(key: string, initial: T) {
@@ -50,6 +51,9 @@ function createStore<T>(key: string, initial: T) {
 
 export const cartStore = createStore<Record<string, number>>("fabled-cart", {});
 export const wishlistStore = createStore<string[]>("fabled-wishlist", []);
+// Delivery details, kept only on the customer's own device for next time.
+export const customerStore = createStore<Customer | null>("fabled-customer", null);
+export const lastOrderStore = createStore<{ id: number; url: string } | null>("fabled-last-order", null);
 
 // Each product and size is its own cart line, saved as "product-id::size".
 export function cartKey(id: string, size = "") {

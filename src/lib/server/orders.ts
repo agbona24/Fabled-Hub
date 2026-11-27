@@ -94,9 +94,26 @@ async function withItems(rows: OrderRow[]): Promise<Order[]> {
   }));
 }
 
-export async function readOrders() {
-  const [rows] = await db().query<OrderRow[]>(`${SELECT} ORDER BY id DESC LIMIT 200`);
+// The newest orders, optionally with one status or matching a name, phone or order number.
+export async function readOrders({ status, search }: { status?: OrderStatus; search?: string } = {}) {
+  const where: string[] = [];
+  const values: string[] = [];
+  if (status) {
+    where.push("status = ?");
+    values.push(status);
+  }
+  if (search) {
+    where.push("(customer_name LIKE ? OR phone LIKE ? OR CONCAT('FH-', id) LIKE ?)");
+    const like = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+    values.push(like, like, like);
+  }
+  const [rows] = await db().query<OrderRow[]>(`${SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC LIMIT 200`, values);
   return withItems(rows);
+}
+
+export async function countNewOrders() {
+  const [[row]] = await db().query<(RowDataPacket & { total: number })[]>("SELECT COUNT(*) AS total FROM fh_orders WHERE status = 'new'");
+  return Number(row.total);
 }
 
 export async function readOrder(id: number) {

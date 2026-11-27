@@ -20,6 +20,5 @@ export function orderMessage({ lines, customer, origin, orderId }: { lines: Orde
     `Phone number: ${customer.phone}`,
     `Email: ${customer.email}`,
     `Delivery address: ${customer.address}`,
-    ...(orderId ? ["", `View order (admin): ${new URL(`/admin/orders/${orderId}`, origin).href}`] : []),
   ].join("\n");
 }

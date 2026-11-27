@@ -8,6 +8,19 @@ export function whatsappLink(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
+// Shown at the bottom of every shop page.
+export const contact = {
+  phone: "+234 816 923 0593",
+  // Type your shop address between the quotes. It stays hidden while empty.
+  address: "",
+};
+
+// "network" can be "TikTok", "Facebook" or "Instagram". Add the page's full link
+// as "url" to make it tappable.
+export const socials: { network: "Facebook" | "Instagram" | "TikTok"; name: string; url?: string }[] = [
+  { network: "TikTok", name: "@modestybyfabledhub", url: "https://www.tiktok.com/@modestybyfabledhub" },
+];
+
 export function formatNaira(amount: number) {
   return `₦${amount.toLocaleString("en-NG")}`;
 }

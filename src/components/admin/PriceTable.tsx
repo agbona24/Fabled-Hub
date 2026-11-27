@@ -12,11 +12,17 @@ import { useAdminForm } from "./useAdminForm";
 export function PriceTable({ products }: { products: AdminProduct[] }) {
   const { state, pending, onSubmit } = useAdminForm(savePrices);
   const [query, setQuery] = useState("");
-  const shown = (product: AdminProduct) => product.name.toLowerCase().includes(query.trim().toLowerCase());
+  const [lowOnly, setLowOnly] = useState(false);
+  const shown = (product: AdminProduct) =>
+    product.name.toLowerCase().includes(query.trim().toLowerCase()) && (!lowOnly || (product.stock !== undefined && product.stock <= 3));
 
   return (
     <>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className={`mb-3 ${field}`} />
+      <label className="mb-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} className="size-5 accent-plum" />
+        Show only low or out of stock
+      </label>
       <form onSubmit={onSubmit}>
         <ul className="flex flex-col gap-3">
           {products.map((product) => {

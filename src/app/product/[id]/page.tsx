@@ -8,6 +8,7 @@ import { Page } from "@/components/Page";
 import { Price } from "@/components/Price";
 import { ProductActions } from "@/components/ProductActions";
 import { ProductGrid } from "@/components/ProductCard";
+import { ShareButton } from "@/components/ShareButton";
 import { categories, formatNaira, whatsappLink } from "@/lib/data";
 import { getProducts } from "@/lib/server/products";
 
@@ -80,6 +81,7 @@ async function ProductView({ params }: { params: Promise<{ id: string }> }) {
             Ask about sizes on WhatsApp
           </a>
           <ProductActions product={product} />
+          <ShareButton title={product.name} />
         </div>
       </div>
 

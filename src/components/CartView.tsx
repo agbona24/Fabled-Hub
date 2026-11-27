@@ -7,6 +7,7 @@ import { formatNaira, sizesFor } from "@/lib/data";
 import { cartStore, changeQuantity, changeSize, parseCartKey, quantityInCart, useHydrated } from "@/lib/store";
 import { CheckoutForm } from "./CheckoutForm";
 import { EmptyState } from "./EmptyState";
+import { LastOrder } from "./LastOrder";
 import { useProducts } from "./ProductsProvider";
 import { SizePicker } from "./SizePicker";
 import { CartIcon } from "./icons";
@@ -25,7 +26,14 @@ export function CartView() {
     // A size that is no longer offered has to be chosen again.
     return [{ ...product, key, size: sizesFor(product).includes(size) ? size : "", quantity }];
   });
-  if (lines.length === 0) return <EmptyState Icon={CartIcon} title="Your cart is empty" text="Add something you love and it will show up here." />;
+  if (lines.length === 0) {
+    return (
+      <>
+        <LastOrder />
+        <EmptyState Icon={CartIcon} title="Your cart is empty" text="Add something you love and it will show up here." />
+      </>
+    );
+  }
 
   const total = lines.reduce((sum, line) => sum + line.quantity * (line.price ?? 0), 0);
   const totalText = lines.some((line) => !line.price) ? "To be confirmed" : formatNaira(total);

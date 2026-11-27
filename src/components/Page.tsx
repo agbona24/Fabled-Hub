@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import { Footer } from "./Footer";
 
 const motion = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page" };
 
@@ -6,7 +7,10 @@ const motion = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: 
 export function Page({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <ViewTransition enter={motion} exit={motion} default="none">
-      <main className={`mx-auto min-h-[70dvh] max-w-6xl pb-28 md:pb-10 ${className}`}>{children}</main>
+      <main className="mx-auto max-w-6xl pb-24 md:pb-6">
+        <div className={`min-h-[70dvh] ${className}`}>{children}</div>
+        <Footer />
+      </main>
     </ViewTransition>
   );
 }
