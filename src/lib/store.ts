@@ -103,11 +103,26 @@ function setToast(next: typeof toast) {
   toastListeners.forEach((notify) => notify());
 }
 
-export function addToCart(id: string, name: string, size = "") {
-  changeQuantity(cartKey(id, size), 1);
+// How many of a product are in the cart, across all sizes.
+export function quantityInCart(cart: Record<string, number>, id: string) {
+  return Object.entries(cart).reduce((sum, [key, quantity]) => sum + (parseCartKey(key).id === id ? quantity : 0), 0);
+}
+
+function showToast(text: string) {
   clearTimeout(toastTimer);
-  setToast({ id: Date.now(), text: `${name}${size ? ` (${size})` : ""} added to cart` });
+  setToast({ id: Date.now(), text });
   toastTimer = setTimeout(() => setToast(null), 2500);
+}
+
+export function addToCart({ id, name, stock }: { id: string; name: string; stock?: number }, size = "") {
+  let current: Record<string, number> = {};
+  cartStore.set((cart) => (current = cart));
+  if (stock !== undefined && quantityInCart(current, id) >= stock) {
+    showToast(stock === 0 ? `${name} is out of stock` : `Only ${stock} of ${name} available`);
+    return;
+  }
+  changeQuantity(cartKey(id, size), 1);
+  showToast(`${name}${size ? ` (${size})` : ""} added to cart`);
 }
 
 export function useToast() {

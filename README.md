@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fabled Hub
 
-## Getting Started
+Online shop built with Next.js. Customers order through WhatsApp; the admin area manages products, prices, stock and orders in a MySQL database.
 
-First, run the development server:
+## Set up
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. `npm install`
+2. Fill in `.env.local` (see `.env.example` for each setting).
+3. `npm run db:setup` creates the tables and copies in the starting products. It never deletes or overwrites data.
+4. `npm run dev`, then open http://localhost:3000 (shop) and http://localhost:3000/admin (admin).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without database settings the shop still runs with the built-in catalog, and orders are not saved.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Publishing
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Add the same settings as environment variables on your host, including `SITE_URL` (the public address). The database must accept connections from the host, including while the site is being built.
 
-## Learn More
+## Admin
 
-To learn more about Next.js, take a look at the following resources:
+- **Products:** add and edit products and photos, change prices in bulk, set stock.
+- **Orders:** see each order with photos and customer details. Confirming takes items out of stock; cancelling returns them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Banner slides, categories and the WhatsApp number are in `src/lib/data.ts`.

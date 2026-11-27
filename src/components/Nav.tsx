@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cartStore } from "@/lib/store";
+import { cartStore, parseCartKey } from "@/lib/store";
+import { useProducts } from "./ProductsProvider";
 import { CartIcon, HeartIcon, HomeIcon, SearchIcon } from "./icons";
 
 const tabs = [
@@ -14,7 +15,9 @@ const tabs = [
 
 export function NavLinks() {
   const pathname = usePathname();
-  const count = Object.values(cartStore.use()).reduce((sum, quantity) => sum + quantity, 0);
+  // Ignores cart items that have since been removed from the shop.
+  const ids = new Set(useProducts().map((product) => product.id));
+  const count = Object.entries(cartStore.use()).reduce((sum, [key, quantity]) => sum + (ids.has(parseCartKey(key).id) ? quantity : 0), 0);
 
   return tabs.map(({ href, label, Icon }) => {
     const active = pathname === href;
@@ -42,7 +45,8 @@ export function NavLinks() {
 
 // Bottom tab bar on phones. Product screens show a buy bar there instead.
 export function TabBar() {
-  if (usePathname().startsWith("/product/")) return null;
+  const pathname = usePathname();
+  if (pathname.startsWith("/product/") || pathname.startsWith("/admin")) return null;
   return (
     <nav aria-label="Main" style={{ viewTransitionName: "tab-bar" }} className="fixed inset-x-0 bottom-0 z-20 flex border-t border-blush bg-white/95 px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden">
       <NavLinks />

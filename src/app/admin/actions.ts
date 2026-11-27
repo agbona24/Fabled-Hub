@@ -1,0 +1,168 @@
+"use server";
+
+import type { ResultSetHeader } from "mysql2/promise";
+import { refresh, updateTag } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/server/auth";
+import { checkOldPrice, FormError, parseImage, parsePrice, parseProduct, parseStock, slugify, text } from "@/lib/server/forms";
+import { changeOrderStatus, OrderError, removeOrder } from "@/lib/server/orders";
+import { clearAttempts, countAttempt, isLimited } from "@/lib/server/rate-limit";
+import { readAllProducts, readProduct } from "@/lib/server/products";
+import { removeUnusedImages, transaction } from "@/lib/server/transaction";
+import type { OrderStatus } from "@/lib/orders";
+
+export type ActionState = { error?: string; message?: string; done?: number };
+
+export async function login(_: ActionState, form: FormData): Promise<ActionState> {
+  // Slows down password guessing: five wrong tries per visitor every 15 minutes.
+  const key = `login:${(await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local"}`;
+  if (isLimited(key, 5)) return { error: "Too many attempts. Try again in 15 minutes." };
+
+  if (!checkPassword(String(form.get("password") ?? ""))) {
+    countAttempt(key);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return { error: "Wrong password." };
+  }
+  clearAttempts(key);
+  await startSession();
+  // Returns to the admin page that was asked for, such as an order link from WhatsApp.
+  const next = text(form, "next");
+  redirect(/^\/admin(\/[a-z0-9-]+)*$/.test(next) ? next : "/admin");
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/admin/login");
+}
+
+function failure(error: unknown): ActionState {
+  if (error instanceof FormError || error instanceof OrderError) return { error: error.message };
+  console.error(error);
+  return { error: "Could not save. Check the database connection and try again." };
+}
+
+// Makes the shop show the change straight away.
+function publish() {
+  updateTag("products");
+  refresh();
+}
+
+// Bulk save from the product list.
+export async function savePrices(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const changes: { sql: string; values: (number | string | null)[] }[] = [];
+    for (const product of await readAllProducts()) {
+      if (!form.has(`price:${product.id}`)) continue;
+      const price = parsePrice(text(form, `price:${product.id}`), product.name);
+      const oldPrice = parsePrice(text(form, `old:${product.id}`), product.name);
+      // Stock is written only if the box was edited, so a sale confirmed meanwhile is not undone.
+      const stockEdited = text(form, `stock:${product.id}`) !== text(form, `stockWas:${product.id}`);
+      const stock = stockEdited ? parseStock(text(form, `stock:${product.id}`), product.name) : null;
+      const priceEdited = price !== (product.price ?? null) || oldPrice !== (product.oldPrice ?? null);
+      if (!priceEdited && !stockEdited) continue;
+      if (priceEdited) checkOldPrice(price, oldPrice, product.name);
+      changes.push({
+        sql: `UPDATE fh_products SET price = ?, old_price = ?${stockEdited ? ", stock = ?" : ""} WHERE id = ?`,
+        values: [price, oldPrice, ...(stockEdited ? [stock] : []), product.id],
+      });
+    }
+    if (changes.length === 0) return { message: "Nothing changed.", done: Date.now() };
+    await transaction(async (connection) => {
+      for (const change of changes) await connection.execute(change.sql, change.values);
+    });
+    publish();
+    return { message: `Saved changes to ${changes.length} product${changes.length === 1 ? "" : "s"}.`, done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// Creates a product when "id" is empty, otherwise updates that product.
+export async function saveProduct(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const id = text(form, "id");
+    const fields = parseProduct(form);
+    const photo = await parseImage(form, "photo");
+    const backPhoto = await parseImage(form, "backPhoto");
+    const existing = id ? await readProduct(id) : null;
+    const stockEdited = !existing || text(form, "stock") !== text(form, "stockWas");
+    const stock = stockEdited ? parseStock(text(form, "stock"), "Stock") : (existing.stock ?? null);
+    if (id && !existing) throw new FormError("This product no longer exists.");
+    if (!existing && !photo) throw new FormError("Add a photo for the new product.");
+
+    const image = photo ? `/media/${photo.id}` : existing!.image;
+    let fullImage = backPhoto ? `/media/${backPhoto.id}` : (existing?.fullImage ?? null);
+    if (!backPhoto && form.get("removeBackPhoto")) fullImage = null;
+    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, fullImage, fields.bestseller, fields.hidden];
+
+    await transaction(async (connection) => {
+      for (const upload of [photo, backPhoto]) {
+        if (upload) await connection.execute("INSERT INTO fh_images (id, mime, data) VALUES (?, ?, ?)", [upload.id, upload.mime, upload.data]);
+      }
+      if (existing) {
+        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, full_image=?, bestseller=?, hidden=? WHERE id=?", [...values, id]);
+        if (stockEdited) await connection.execute("UPDATE fh_products SET stock = ? WHERE id = ?", [stock, id]);
+      } else {
+        const base = slugify(fields.name);
+        // Adds -2, -3… if another product already uses the name.
+        for (let n = 1; ; n++) {
+          const newId = n === 1 ? base : `${base}-${n}`;
+          const [result] = await connection.execute<ResultSetHeader>(
+            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, full_image, bestseller, hidden, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)",
+            [newId, ...values, stock],
+          );
+          if (result.affectedRows === 1) break;
+          if (n >= 50) throw new FormError("Too many products share this name. Choose another.");
+        }
+      }
+      await removeUnusedImages(connection, [existing?.image, existing?.fullImage]);
+    });
+
+    publish();
+    return { message: existing ? "Product saved." : "Product added.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteProduct(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const existing = await readProduct(text(form, "id"));
+    if (existing) {
+      await transaction(async (connection) => {
+        await connection.execute("DELETE FROM fh_products WHERE id = ?", [existing.id]);
+        await removeUnusedImages(connection, [existing.image, existing.fullImage]);
+      });
+      publish();
+    }
+    return { message: "Product deleted.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setOrderStatus(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    await changeOrderStatus(Number(form.get("id")), text(form, "status") as OrderStatus);
+    publish(); // stock may have changed
+    return { message: "Order updated.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteOrder(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    await removeOrder(Number(form.get("id")));
+    refresh();
+    return { message: "Order deleted.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}

@@ -9,6 +9,8 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
 
+  if (pathname.startsWith("/admin")) return null;
+
   const goBack = () => {
     // Visitors who opened a shared link have no history, so send them to the shop.
     if (window.history.length > 1) router.back();

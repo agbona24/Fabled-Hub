@@ -4,7 +4,8 @@ import { Hero } from "@/components/Hero";
 import { Page } from "@/components/Page";
 import { ProductGrid } from "@/components/ProductCard";
 import { ArrowIcon, CardIcon, DiamondIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
-import { categories, products, review, whatsappLink } from "@/lib/data";
+import { categories, review, whatsappLink } from "@/lib/data";
+import { getProducts } from "@/lib/server/products";
 
 const promises = [
   { label: "Premium Quality", Icon: DiamondIcon },
@@ -21,7 +22,9 @@ function ViewAll() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const products = await getProducts();
+
   return (
     <Page>
       <Hero />

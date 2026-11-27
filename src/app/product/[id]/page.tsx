@@ -2,24 +2,43 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ViewTransition } from "react";
+import { Suspense, ViewTransition } from "react";
+import { Availability } from "@/components/Availability";
 import { Page } from "@/components/Page";
 import { Price } from "@/components/Price";
 import { ProductActions } from "@/components/ProductActions";
 import { ProductGrid } from "@/components/ProductCard";
-import { categories, formatNaira, products, whatsappLink } from "@/lib/data";
+import { categories, formatNaira, whatsappLink } from "@/lib/data";
+import { getProducts } from "@/lib/server/products";
 
-export function generateStaticParams() {
-  return products.map(({ id }) => ({ id }));
+export async function generateStaticParams() {
+  const products = await getProducts();
+  // Next.js needs at least one entry, even when the shop is empty.
+  return products.length ? products.map(({ id }) => ({ id })) : [{ id: "none" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/product/[id]">): Promise<Metadata> {
   const { id } = await params;
-  return { title: products.find((p) => p.id === id)?.name };
+  const products = await getProducts();
+  const product = products.find((p) => p.id === id);
+  return {
+    title: product?.name,
+    openGraph: product && { title: product.name, images: [product.fullImage ?? product.image] },
+  };
 }
 
-export default async function ProductPage({ params }: PageProps<"/product/[id]">) {
+// The boundary lets products added after the site was built load on first visit.
+export default function ProductPage({ params }: PageProps<"/product/[id]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto min-h-[70dvh] max-w-6xl px-4 pt-3"><div className="aspect-3/4 max-h-[68dvh] w-full animate-pulse rounded-3xl bg-blush md:w-1/2" /></div>}>
+      <ProductView params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const products = await getProducts();
   const product = products.find((p) => p.id === id);
   if (!product) notFound();
 
@@ -56,6 +75,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           <div className="text-2xl">
             <Price price={product.price} oldPrice={product.oldPrice} format={formatNaira} />
           </div>
+          <Availability stock={product.stock} />
           <a href={whatsappLink(`Hello Fabled Hub, I have a question about the ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-semibold text-plum underline">
             Ask about sizes on WhatsApp
           </a>

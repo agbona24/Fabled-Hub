@@ -2,12 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
-import { categories, products, whatsappLink } from "@/lib/data";
+import { categories, whatsappLink } from "@/lib/data";
 import { ProductGrid } from "./ProductCard";
+import { useProducts } from "./ProductsProvider";
 import { SearchIcon } from "./icons";
 
 export function ShopBrowser() {
   const router = useRouter();
+  const products = useProducts();
   const params = useSearchParams();
   const selected = params.get("category");
   const selectedType = params.get("type");

@@ -1,41 +1,54 @@
 "use client";
 
-import { formatNaira, whatsappLink, type Product } from "@/lib/data";
+import { useState } from "react";
+import { placeOrder } from "@/app/order-actions";
+import { whatsappLink, type Product } from "@/lib/data";
+import { orderMessage, type Customer } from "@/lib/order-message";
 import { WhatsAppIcon } from "./icons";
 
 export type CartLine = Product & { key: string; size: string; quantity: number };
 
 const fields = [
-  { name: "name", label: "Name", autoComplete: "name", type: "text" },
-  { name: "phone", label: "Phone number", autoComplete: "tel", type: "tel" },
-  { name: "email", label: "Email", autoComplete: "email", type: "email" },
-  { name: "address", label: "Delivery address", autoComplete: "street-address", type: "text" },
+  { name: "name", label: "Name", autoComplete: "name", type: "text", maxLength: 100 },
+  { name: "phone", label: "Phone number", autoComplete: "tel", type: "tel", maxLength: 30 },
+  { name: "email", label: "Email", autoComplete: "email", type: "email", maxLength: 150 },
+  { name: "address", label: "Delivery address", autoComplete: "street-address", type: "text", maxLength: 300 },
 ];
 
 const inputClass = "mt-1 w-full rounded-xl border border-rose bg-white px-4 py-3 text-base outline-none transition focus:border-plum focus:ring-4 focus:ring-rose/50";
 
-type Props = { lines: CartLine[]; totalText: string; onCheck: () => boolean };
+export function CheckoutForm({ lines, onCheck }: { lines: CartLine[]; onCheck: () => boolean }) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
-export function CheckoutForm({ lines, totalText, onCheck }: Props) {
-  // Puts the order and the customer's details into one WhatsApp message.
-  const submit = (event: React.SubmitEvent<HTMLFormElement>) => {
+  // Saves the order, then opens WhatsApp with the details and photo links.
+  const submit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!onCheck()) return;
+    if (sending || !onCheck()) return;
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? "").trim();
+    const customer: Customer = { name: value("name"), phone: value("phone"), email: value("email"), address: value("address") };
 
-    const message = [
-      "Hello Fabled Hub, I would like to order:",
-      "",
-      ...lines.map((l) => `• ${l.quantity} x ${l.name}${l.size ? ` (Size ${l.size})` : ""} — ${l.price ? formatNaira(l.price * l.quantity) : "price?"}`),
-      `Total: ${totalText}`,
-      "",
-      "My details:",
-      ...fields.map((f) => `${f.label}: ${value(f.name)}`),
-    ].join("\n");
+    setSending(true);
+    setError("");
+    const result = await placeOrder(lines.map(({ id, size, quantity }) => ({ id, size, quantity })), customer)
+      // If saving fails, the order still goes to WhatsApp.
+      .catch(() => ({ status: "unsaved" as const }));
+    setSending(false);
 
+    if (result.status === "rejected") {
+      setError(result.error);
+      return;
+    }
+    const url = result.status === "saved"
+      ? result.url
+      : whatsappLink(orderMessage({
+          lines: lines.map((l) => ({ ...l, image: l.fullImage ?? l.image })),
+          customer,
+          origin: window.location.origin,
+        }));
     // Same-tab navigation, because in-app browsers often block new tabs.
-    window.location.assign(whatsappLink(message));
+    window.location.assign(url);
   };
 
   return (
@@ -48,11 +61,12 @@ export function CheckoutForm({ lines, totalText, onCheck }: Props) {
           <input {...field} required pattern={field.type === "email" ? undefined : ".*\\S.*"} className={inputClass} />
         </label>
       ))}
-      <button type="submit" className="flex items-center justify-center gap-2 press rounded-full bg-plum py-3.5 font-semibold text-white hover:bg-plum-dark">
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+      <button type="submit" disabled={sending} className="press flex items-center justify-center gap-2 rounded-full bg-plum py-3.5 font-semibold text-white hover:bg-plum-dark disabled:opacity-60">
         <WhatsAppIcon className="size-6" />
-        Order via WhatsApp
+        {sending ? "Preparing your order…" : "Order via WhatsApp"}
       </button>
-      <p className="text-center text-xs text-neutral-500">WhatsApp opens with your order filled in. Tap send to complete it.</p>
+      <p className="text-center text-xs text-neutral-500">WhatsApp opens with your order filled in. Tap send to complete it. We keep your details to deliver your order.</p>
     </form>
   );
 }

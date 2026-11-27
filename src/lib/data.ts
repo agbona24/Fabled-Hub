@@ -1,7 +1,8 @@
-// All shop content lives here. Edit this file to change text, prices and photos.
+// Shop text, banner and categories. Once a database is connected, products and
+// prices are managed in /admin.
 
 // WhatsApp number in international format, digits only (e.g. "2348012345678").
-export const WHATSAPP_NUMBER = "2347069716822";
+export const WHATSAPP_NUMBER = "2348169230593";
 
 export function whatsappLink(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -50,6 +51,7 @@ export const categories: Category[] = [
       { id: "khimar", name: "Khimar" },
       { id: "abaya", name: "Abaya" },
       { id: "corporate", name: "Corporate" },
+      { id: "hijab", name: "Hijabs" },
     ],
   },
   { id: "night", name: "Night Wears", image: "/images/cat-night.jpg" },
@@ -82,10 +84,13 @@ export type Product = {
   // Optional earlier price, shown crossed out with the discount.
   oldPrice?: number;
   sizes?: string[];
+  // Units available. Not set = stock is not tracked; 0 = out of stock.
+  stock?: number;
 };
 
-// DUMMY PRICES: replace every price with the real one before launch.
-export const products: Product[] = [
+// Starting catalog with DUMMY PRICES. Used until a database is connected, and
+// copied into it by `npm run db:setup`.
+export const seedProducts: Product[] = [
   { id: "heart-print-tiered-dress", name: "Heart Print Tiered Dress", category: "chic", image: "/images/heart-print-tiered-dress.jpg", bestseller: true, price: 18500 },
   { id: "pink-lightning-pyjama-set", name: "Pink Lightning Pyjama Set", category: "night", image: "/images/pink-lightning-pyjama-set.jpg", bestseller: true, price: 15000 },
   { id: "red-heart-pyjama-set", name: "Red Heart Pyjama Set", category: "night", image: "/images/red-heart-pyjama-set.jpg", price: 15000 },

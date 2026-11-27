@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { formatNaira, type Product } from "@/lib/data";
 import { addToCart } from "@/lib/store";
+import { Availability } from "./Availability";
 import { HeartButton } from "./HeartButton";
 import { Price } from "./Price";
 import { CartIcon } from "./icons";
@@ -31,13 +32,15 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-auto">
           <Price price={product.price} oldPrice={product.oldPrice} format={formatNaira} />
         </p>
+        <Availability stock={product.stock} />
         <button
           type="button"
-          onClick={() => addToCart(product.id, product.name)}
-          className="press flex items-center justify-center gap-1.5 rounded-full bg-plum py-2.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-plum-dark sm:text-sm"
+          onClick={() => addToCart(product)}
+          disabled={product.stock === 0}
+          className="press disabled:opacity-40 flex items-center justify-center gap-1.5 rounded-full bg-plum py-2.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-plum-dark sm:text-sm"
         >
           <CartIcon className="size-4" />
-          Add to Cart
+          {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
         </button>
       </div>
     </article>
