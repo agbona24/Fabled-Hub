@@ -29,7 +29,7 @@ export function Hero() {
   }, [index]);
 
   return (
-    <section aria-roledescription="carousel" className="relative mx-3 mt-3 overflow-hidden rounded-3xl bg-blush">
+    <section aria-roledescription="carousel" className="@container relative overflow-hidden bg-[#f8e4e1] md:mx-3 md:mt-3 md:rounded-3xl">
       <div
         ref={track}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -38,36 +38,39 @@ export function Hero() {
         {slides.map((slide, i) => {
           const Title = i === 0 ? "h1" : "h2";
           return (
-            <div key={slide.image} inert={i !== index} className="relative min-h-[25rem] w-full shrink-0 snap-center md:min-h-[30rem]">
-              <div className="absolute inset-y-0 right-0 w-3/5 md:w-1/2">
-                <Image src={slide.image} alt="" fill preload={i === 0} sizes="(min-width: 768px) 576px, 80vw" className="object-cover object-[85%_15%]" />
-                <div className="absolute inset-0 bg-linear-to-r from-blush via-blush/20 to-transparent" />
+            <div key={slide.image} inert={i !== index} className={`relative aspect-[792/430] min-h-52 w-full shrink-0 snap-center md:aspect-[12/5] ${slide.wide === "dark" ? "bg-plum text-white" : "bg-linear-to-r from-[#fbeae8] to-[#e9c8c0]"}`}>
+              <div className={`absolute inset-y-0 right-0 ${slide.wide ? "w-full" : "w-[53%] mask-l-from-70% md:w-[46%]"}`}>
+                <Image src={slide.image} alt="" fill preload={i === 0} sizes={slide.wide ? "(min-width: 1152px) 1152px, 100vw" : "(min-width: 768px) 530px, 56vw"} className={`object-cover ${slide.wide ? "object-[100%_15%]" : "object-[50%_18%]"}`} />
               </div>
-              <div className="relative flex min-h-[25rem] max-w-md flex-col justify-center px-6 pt-6 pb-14 md:min-h-[30rem] md:px-12">
-                <Title className="font-serif text-5xl leading-[1.02] text-plum md:text-6xl">
-                  {slide.title.map((line) => <span key={line} className="block">{line}</span>)}
-                </Title>
-                <p className="mt-3 max-w-60 text-base md:max-w-xs md:text-lg">{slide.text}</p>
-                <ul className="mt-4 flex flex-wrap gap-x-3 gap-y-2 text-xs">
+              {/* Softens furniture or shadows behind the text on light photos. */}
+              {slide.wide === "light" && <div className="absolute inset-y-0 left-0 w-3/5 bg-linear-to-r from-[#f6e6e1]/90 via-[#f6e6e1]/60 to-transparent" />}
+              <div className="relative flex h-full flex-col justify-center pb-[2cqw] pl-[5cqw]">
+                <div className="pl-[3cqw]">
+                  <Title className={`font-serif text-[min(7.8cqw,4.5rem)] leading-[0.92] ${slide.wide === "dark" ? "text-white" : "text-plum"}`}>
+                    {slide.title.map((line) => <span key={line} className="block">{line}</span>)}
+                  </Title>
+                  <p className="mt-[1.8cqw] max-w-[40cqw] text-[clamp(0.7rem,2.6cqw,1.25rem)] leading-snug">{slide.text}</p>
+                </div>
+                <ul className={`mt-[2.2cqw] flex w-fit gap-[1.6cqw] text-[clamp(0.45rem,1.7cqw,0.875rem)] whitespace-nowrap ${slide.wide === "light" ? "max-md:ml-[1.5cqw] max-md:rounded-full max-md:bg-white/80 max-md:px-[1.5cqw] max-md:py-[0.6cqw]" : ""}`}>
                   {perks.map(({ label, Icon }) => (
-                    <li key={label} className="flex items-center gap-1">
-                      <Icon className="size-5 text-plum" />
+                    <li key={label} className="flex items-center gap-[0.6cqw]">
+                      <Icon className={`size-[clamp(0.65rem,2.5cqw,1.5rem)] ${slide.wide === "dark" ? "text-rose" : "text-plum"}`} />
                       {label}
                     </li>
                   ))}
                 </ul>
-                <Link href="/shop" transitionTypes={["nav-forward"]} className="press mt-5 flex w-fit items-center gap-3 rounded-full bg-plum px-10 py-3 text-lg font-semibold text-white hover:bg-plum-dark">
-                  Shop Now <ArrowIcon className="size-5" />
+                <Link href="/shop" transitionTypes={["nav-forward"]} className={`press mt-[2.4cqw] ml-[3cqw] flex h-[clamp(2rem,7cqw,3.5rem)] w-[clamp(8rem,31.5cqw,16rem)] items-center justify-center gap-2 rounded-full text-[clamp(0.8rem,3.2cqw,1.35rem)] font-semibold ${slide.wide === "dark" ? "bg-white text-plum hover:bg-blush" : "bg-plum text-white hover:bg-plum-dark"}`}>
+                  Shop Now <ArrowIcon className="size-[1.2em]" />
                 </Link>
               </div>
             </div>
           );
         })}
       </div>
-      <div className="absolute inset-x-0 bottom-3 flex justify-center">
+      <div className="absolute inset-x-0 bottom-0.5 flex justify-center md:bottom-3">
         {slides.map((slide, i) => (
           <button key={slide.image} type="button" onClick={() => show(i)} aria-label={`Show slide ${i + 1}`} aria-current={i === index} className="p-1.5">
-            <span className={`block h-2.5 rounded-full shadow transition-all duration-300 ${i === index ? "w-7 bg-plum" : "w-2.5 bg-white"}`} />
+            <span className={`block h-2 rounded-full shadow transition-all duration-300 ${i === index ? (slides[index].wide === "dark" ? "w-5 bg-white" : "w-5 bg-plum") : slides[index].wide === "dark" ? "w-2 bg-white/50" : "w-2 bg-white"}`} />
           </button>
         ))}
       </div>

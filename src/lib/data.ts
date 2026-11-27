@@ -12,9 +12,15 @@ export function formatNaira(amount: number) {
 }
 
 // To use a real photo, put it in public/images and change the path below.
-export const slides = [
-  { title: ["Style", "for Every", "Moment"], text: "Chic Wears, Night Wears, Gym Wears & More", image: "/images/heart-print-tiered-dress.jpg" },
-  { title: ["Soft", "Nights,", "Pretty You"], text: "Satin and lace night wears you will love", image: "/images/red-heart-pyjama-set.jpg" },
+// "wide" is for a landscape banner photo with empty space on the left:
+// "dark" backgrounds get white text, "light" backgrounds get plum text.
+export type Slide = { title: string[]; text: string; image: string; wide?: "dark" | "light" };
+
+export const slides: Slide[] = [
+  { title: ["Style", "for Every", "Moment"], text: "Chic Wears, Night Wears, Gym Wears & More", image: "/images/hero-satin.jpg", wide: "dark" },
+  { title: ["Modest", "and", "Elegant"], text: "Beautiful modesty wears for every occasion", image: "/images/hero-modesty.jpg", wide: "light" },
+  { title: ["Corporate", "Modesty", "Wears"], text: "Smart and elegant looks for work", image: "/images/hero-corporate.jpg", wide: "light" },
+  { title: ["Soft", "Nights,", "Pretty You"], text: "Pretty night wears you will love", image: "/images/red-heart-pyjama-set.jpg" },
   { title: ["Cosy", "Holiday", "Mood"], text: "Festive pyjama sets for the season", image: "/images/grinch-mode-pyjama-set.jpg" },
 ];
 
