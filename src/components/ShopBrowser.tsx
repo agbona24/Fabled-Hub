@@ -8,12 +8,16 @@ import { SearchIcon } from "./icons";
 
 export function ShopBrowser() {
   const router = useRouter();
-  const selected = useSearchParams().get("category");
+  const params = useSearchParams();
+  const selected = params.get("category");
+  const selectedType = params.get("type");
   const [query, setQuery] = useState("");
   const category = categories.find((c) => c.id === selected);
+  const type = category?.types?.find((t) => t.id === selectedType);
+  const groupName = type?.name ?? category?.name;
 
   const visible = products.filter(
-    (p) => (!category || p.category === category.id) && p.name.toLowerCase().includes(query.trim().toLowerCase()),
+    (p) => (!category || p.category === category.id) && (!type || p.type === type.id) && p.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   // Keep the selected category chip in view.
@@ -51,7 +55,26 @@ export function ShopBrowser() {
         })}
       </div>
 
-      <ViewTransition key={category?.id ?? "all"} enter="page" default="none">
+      {category?.types && (
+        <div role="group" aria-label={`${category.name} types`} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-3">
+          {[{ id: "", name: "All" }, ...category.types].map((item) => {
+            const active = (type?.id ?? "") === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => router.replace(`/shop?category=${category.id}${item.id ? `&type=${item.id}` : ""}`, { scroll: false })}
+                className={`press shrink-0 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors ${active ? "border-plum bg-plum text-white" : "border-rose bg-white text-plum"}`}
+              >
+                {item.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <ViewTransition key={`${category?.id ?? "all"}-${type?.id ?? ""}`} enter="page" default="none">
         <div>
           {visible.length > 0 ? (
             <ProductGrid products={visible} />
@@ -59,8 +82,8 @@ export function ShopBrowser() {
             <p className="py-10 text-center">No products match your search.</p>
           ) : (
             <p className="py-10 text-center">
-              New items are coming soon.{" "}
-              <a href={whatsappLink(`Hello Fabled Hub, what ${category?.name.toLowerCase() ?? "items"} do you have?`)} target="_blank" rel="noopener noreferrer" className="font-semibold text-plum underline">Ask us on WhatsApp</a>
+              {groupName ?? "New items"} coming soon.{" "}
+              <a href={whatsappLink(`Hello Fabled Hub, what ${groupName?.toLowerCase() ?? "items"} do you have?`)} target="_blank" rel="noopener noreferrer" className="font-semibold text-plum underline">Ask us on WhatsApp</a>
             </p>
           )}
         </div>

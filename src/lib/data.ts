@@ -15,28 +15,63 @@ export function formatNaira(amount: number) {
 // "wide" is for a landscape banner photo with empty space on the left:
 // "dark" backgrounds get white text, "light" backgrounds get plum text.
 // "photo" is for a busy picture: only the title (top left) and button (bottom left) show.
-export type Slide = { title: string[]; text?: string; image: string; wide?: "dark" | "light" | "photo" };
+export type Slide = {
+  title: string[];
+  text?: string;
+  image: string;
+  wide?: "dark" | "light" | "photo";
+  // Where "Shop Now" goes. Defaults to the full shop.
+  href?: string;
+};
 
 export const slides: Slide[] = [
   { title: ["Style", "for Every", "Moment"], text: "Chic Wears, Night Wears, Gym Wears & More", image: "/images/hero-satin.jpg", wide: "dark" },
-  { title: ["Modest", "and", "Elegant"], text: "Beautiful modesty wears for every occasion", image: "/images/hero-modesty.jpg", wide: "light" },
-  { title: ["Corporate", "Modesty", "Wears"], text: "Smart and elegant looks for work", image: "/images/hero-corporate.jpg", wide: "light" },
-  { title: ["Soft Nights"], image: "/images/hero-night.jpg", wide: "photo" },
+  { title: ["Modest", "and", "Elegant"], text: "Beautiful modesty wears for every occasion", image: "/images/hero-modesty.jpg", wide: "light", href: "/shop?category=modesty" },
+  { title: ["Corporate", "Modesty", "Wears"], text: "Smart and elegant looks for work", image: "/images/hero-corporate.jpg", wide: "light", href: "/shop?category=modesty&type=corporate" },
+  { title: ["Soft Nights"], image: "/images/hero-night.jpg", wide: "photo", href: "/shop?category=night" },
   { title: ["Cosy", "Holiday", "Mood"], text: "Festive pyjama sets for the season", image: "/images/grinch-mode-pyjama-set.jpg" },
 ];
 
-export const categories = [
+export type Category = {
+  id: string;
+  name: string;
+  image: string;
+  // Smaller groups inside a category. A product joins one with its "type" field.
+  types?: { id: string; name: string }[];
+};
+
+export const categories: Category[] = [
   { id: "chic", name: "Chic Wears", image: "/images/cat-chic.jpg" },
+  {
+    id: "modesty",
+    name: "Modesty Wears",
+    image: "/images/cat-modesty.jpg",
+    types: [
+      { id: "khimar", name: "Khimar" },
+      { id: "abaya", name: "Abaya" },
+      { id: "corporate", name: "Corporate" },
+    ],
+  },
   { id: "night", name: "Night Wears", image: "/images/cat-night.jpg" },
   { id: "gym", name: "Gym Wears", image: "/images/cat-gym.jpg" },
   { id: "casual", name: "Casual Wears", image: "/images/cat-casual.jpg" },
   { id: "accessories", name: "Accessories", image: "/images/cat-accessories.svg" },
 ];
 
+// PLACEHOLDER SIZES: change these to the sizes you actually stock.
+export const DEFAULT_SIZES = ["S", "M", "L", "XL", "XXL"];
+
+// A product can list its own sizes, e.g. sizes: ["8", "10", "12"]. Use [] if it has none.
+export function sizesFor(product: Product) {
+  return product.sizes ?? DEFAULT_SIZES;
+}
+
 export type Product = {
   id: string;
   name: string;
   category: string;
+  // For categories with types, e.g. category: "modesty", type: "abaya".
+  type?: string;
   image: string;
   // Optional larger photo (e.g. front and back), opened when the picture is tapped.
   fullImage?: string;
@@ -46,6 +81,7 @@ export type Product = {
   price?: number;
   // Optional earlier price, shown crossed out with the discount.
   oldPrice?: number;
+  sizes?: string[];
 };
 
 // DUMMY PRICES: replace every price with the real one before launch.

@@ -51,10 +51,34 @@ function createStore<T>(key: string, initial: T) {
 export const cartStore = createStore<Record<string, number>>("fabled-cart", {});
 export const wishlistStore = createStore<string[]>("fabled-wishlist", []);
 
-export function changeQuantity(id: string, by: number) {
+// Each product and size is its own cart line, saved as "product-id::size".
+export function cartKey(id: string, size = "") {
+  return size ? `${id}::${size}` : id;
+}
+
+export function parseCartKey(key: string) {
+  const [id, size = ""] = key.split("::");
+  return { id, size };
+}
+
+export function changeQuantity(key: string, by: number) {
   cartStore.set((cart) => {
-    const next = { ...cart, [id]: (cart[id] ?? 0) + by };
-    if (next[id] <= 0) delete next[id];
+    const next = { ...cart, [key]: (cart[key] ?? 0) + by };
+    if (next[key] <= 0) delete next[key];
+    return next;
+  });
+}
+
+// Changes a line's size in place. If that size is already in the cart, the two are combined.
+export function changeSize(key: string, size: string) {
+  cartStore.set((cart) => {
+    const newKey = cartKey(parseCartKey(key).id, size);
+    if (newKey === key) return cart;
+    const next: Record<string, number> = {};
+    for (const [current, quantity] of Object.entries(cart)) {
+      const target = current === key ? newKey : current;
+      next[target] = (next[target] ?? 0) + quantity;
+    }
     return next;
   });
 }
@@ -79,10 +103,10 @@ function setToast(next: typeof toast) {
   toastListeners.forEach((notify) => notify());
 }
 
-export function addToCart(id: string, name: string) {
-  changeQuantity(id, 1);
+export function addToCart(id: string, name: string, size = "") {
+  changeQuantity(cartKey(id, size), 1);
   clearTimeout(toastTimer);
-  setToast({ id: Date.now(), text: `${name} added to cart` });
+  setToast({ id: Date.now(), text: `${name}${size ? ` (${size})` : ""} added to cart` });
   toastTimer = setTimeout(() => setToast(null), 2500);
 }
 

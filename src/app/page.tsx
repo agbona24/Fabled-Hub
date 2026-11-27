@@ -31,7 +31,7 @@ export default function Home() {
           <h2 className="text-2xl font-bold text-plum">Shop by Category</h2>
           <ViewAll />
         </div>
-        <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:grid sm:grid-cols-5">
+        <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:grid sm:grid-cols-6">
           {categories.map((category) => (
             <li key={category.id} className="w-24 shrink-0 snap-start sm:w-auto">
               <Link href={`/shop?category=${category.id}`} transitionTypes={["nav-forward"]} className="press block text-center">

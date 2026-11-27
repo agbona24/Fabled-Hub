@@ -48,7 +48,7 @@ export function Hero() {
                 <Title className="absolute top-[3.5cqw] left-[4cqw] font-serif text-[min(5.6cqw,3.5rem)] leading-none whitespace-nowrap text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.5)]">
                   {slide.title.join(" ")}
                 </Title>
-                <Link href="/shop?category=night" transitionTypes={["nav-forward"]} className="press absolute bottom-[4cqw] left-[4cqw] flex h-[clamp(1.75rem,6cqw,3rem)] items-center gap-2 rounded-full bg-white px-[clamp(0.9rem,3.5cqw,2rem)] text-[clamp(0.75rem,2.8cqw,1.15rem)] font-semibold text-plum shadow-lg hover:bg-blush">
+                <Link href={slide.href ?? "/shop"} transitionTypes={["nav-forward"]} className="press absolute bottom-[4cqw] left-[4cqw] flex h-[clamp(1.75rem,6cqw,3rem)] items-center gap-2 rounded-full bg-white px-[clamp(0.9rem,3.5cqw,2rem)] text-[clamp(0.75rem,2.8cqw,1.15rem)] font-semibold text-plum shadow-lg hover:bg-blush">
                   Shop Now <ArrowIcon className="size-[1.2em]" />
                 </Link>
               </div>
@@ -76,7 +76,7 @@ export function Hero() {
                     </li>
                   ))}
                 </ul>
-                <Link href="/shop" transitionTypes={["nav-forward"]} className={`press mt-[2.4cqw] ml-[3cqw] flex h-[clamp(2rem,7cqw,3.5rem)] w-[clamp(8rem,31.5cqw,16rem)] items-center justify-center gap-2 rounded-full text-[clamp(0.8rem,3.2cqw,1.35rem)] font-semibold ${slide.wide === "dark" ? "bg-white text-plum hover:bg-blush" : "bg-plum text-white hover:bg-plum-dark"}`}>
+                <Link href={slide.href ?? "/shop"} transitionTypes={["nav-forward"]} className={`press mt-[2.4cqw] ml-[3cqw] flex h-[clamp(2rem,7cqw,3.5rem)] w-[clamp(8rem,31.5cqw,16rem)] items-center justify-center gap-2 rounded-full text-[clamp(0.8rem,3.2cqw,1.35rem)] font-semibold ${slide.wide === "dark" ? "bg-white text-plum hover:bg-blush" : "bg-plum text-white hover:bg-plum-dark"}`}>
                   Shop Now <ArrowIcon className="size-[1.2em]" />
                 </Link>
               </div>

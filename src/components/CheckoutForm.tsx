@@ -3,29 +3,31 @@
 import { formatNaira, whatsappLink, type Product } from "@/lib/data";
 import { WhatsAppIcon } from "./icons";
 
-export type CartLine = Product & { quantity: number };
+export type CartLine = Product & { key: string; size: string; quantity: number };
 
 const fields = [
   { name: "name", label: "Name", autoComplete: "name", type: "text" },
   { name: "phone", label: "Phone number", autoComplete: "tel", type: "tel" },
   { name: "email", label: "Email", autoComplete: "email", type: "email" },
   { name: "address", label: "Delivery address", autoComplete: "street-address", type: "text" },
-  { name: "size", label: "Size (for each item)", autoComplete: "off", type: "text", placeholder: "e.g. Dress M, Pyjamas L" },
 ];
 
 const inputClass = "mt-1 w-full rounded-xl border border-rose bg-white px-4 py-3 text-base outline-none transition focus:border-plum focus:ring-4 focus:ring-rose/50";
 
-export function CheckoutForm({ lines, totalText }: { lines: CartLine[]; totalText: string }) {
+type Props = { lines: CartLine[]; totalText: string; onCheck: () => boolean };
+
+export function CheckoutForm({ lines, totalText, onCheck }: Props) {
   // Puts the order and the customer's details into one WhatsApp message.
   const submit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!onCheck()) return;
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? "").trim();
 
     const message = [
       "Hello Fabled Hub, I would like to order:",
       "",
-      ...lines.map((l) => `• ${l.quantity} x ${l.name} — ${l.price ? formatNaira(l.price * l.quantity) : "price?"}`),
+      ...lines.map((l) => `• ${l.quantity} x ${l.name}${l.size ? ` (Size ${l.size})` : ""} — ${l.price ? formatNaira(l.price * l.quantity) : "price?"}`),
       `Total: ${totalText}`,
       "",
       "My details:",
