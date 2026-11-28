@@ -138,3 +138,8 @@ button {
     transition-duration: 0s !important;
   }
 }
+
+/* The admin menu on phones slides in from the left. */
+@media (prefers-reduced-motion: no-preference) {
+  .admin-drawer[open] { animation: from-left 0.25s ease-out, fade-in 0.25s ease-out; }
+}

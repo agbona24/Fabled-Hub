@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { placeOrder } from "@/app/order-actions";
-import { whatsappLink, type Product } from "@/lib/data";
+import type { Product } from "@/lib/data";
 import { orderMessage, type Customer } from "@/lib/order-message";
 import { cartStore, customerStore, lastOrderStore } from "@/lib/store";
 import { WhatsAppIcon } from "./icons";
+import { useWhatsApp } from "./SettingsProvider";
 
 export type CartLine = Product & { key: string; size: string; quantity: number };
 
@@ -19,6 +20,7 @@ const fields: { name: keyof Customer; label: string; autoComplete: string; type:
 const inputClass = "mt-1 w-full rounded-xl border border-rose bg-white px-4 py-3 text-base outline-none transition focus:border-plum focus:ring-4 focus:ring-rose/50";
 
 export function CheckoutForm({ lines, onCheck }: { lines: CartLine[]; onCheck: () => boolean }) {
+  const whatsappLink = useWhatsApp();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const saved = customerStore.use();

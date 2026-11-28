@@ -1,6 +1,9 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { categories } from "@/lib/data";
+import { internationalNumber } from "@/lib/phone";
+import { NETWORKS, type ShopSettings } from "@/lib/settings";
+import { parseVideo } from "@/lib/video";
 
 const MAX_PRICE = 100_000_000;
 export const MAX_IMAGE_BYTES = 1_800_000;
@@ -58,7 +61,37 @@ export function parseProduct(form: FormData) {
     if (sizes.length > 255) throw new FormError("The list of sizes is too long.");
   }
 
-  return { name, category: category.id, type: typeId || null, price, oldPrice, sizes, bestseller: form.get("bestseller") ? 1 : 0, hidden: form.get("hidden") ? 1 : 0 };
+  const video = text(form, "video");
+  if (video && (video.length > 500 || !parseVideo(video))) {
+    throw new FormError("Video: paste the full link to a YouTube, TikTok, Instagram or Facebook video, or an .mp4 link. Short vm.tiktok.com links do not work: open the video and copy the address from the browser.");
+  }
+
+  return { name, category: category.id, type: typeId || null, price, oldPrice, sizes, video: video || null, bestseller: form.get("bestseller") ? 1 : 0, hidden: form.get("hidden") ? 1 : 0 };
+}
+
+// Accepts a full link, with or without "https://". Empty hides the network.
+function parseLink(value: string, name: string, host: string) {
+  if (!value) return "";
+  let url: URL | null = null;
+  try {
+    url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+  } catch {}
+  const matches = url && (url.hostname === host || url.hostname.endsWith(`.${host}`));
+  if (!url || !matches || url.username || url.pathname === "/") throw new FormError(`${name}: paste the full link to your page, for example https://www.${host}/yourname`);
+  url.protocol = "https:";
+  if (url.href.length > 500) throw new FormError(`${name}: that link is too long.`);
+  return url.href;
+}
+
+export function parseSettings(form: FormData): ShopSettings {
+  const whatsapp = internationalNumber(text(form, "whatsapp"));
+  if (!/^[1-9]\d{9,14}$/.test(whatsapp)) throw new FormError("WhatsApp: enter the full number, for example 0816 923 0593 or +234 816 923 0593.");
+  const phone = text(form, "phone");
+  if (phone && !/^[+\d][\d\s()-]{6,29}$/.test(phone)) throw new FormError("Phone: use digits, spaces and an optional + only.");
+  const address = text(form, "address").replace(/\s+/g, " ");
+  if (address.length > 300) throw new FormError("The address is too long.");
+  const [tiktok, instagram, facebook] = NETWORKS.map(({ key, name, host }) => parseLink(text(form, key), name, host));
+  return { whatsapp, phone, address, tiktok, instagram, facebook };
 }
 
 // Checks the file's first bytes rather than trusting its name or declared type.

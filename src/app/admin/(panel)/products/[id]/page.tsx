@@ -16,11 +16,11 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
 
 export default function EditProductPage({ params }: PageProps<"/admin/products/[id]">) {
   return (
-    <>
+    <div className="mx-auto max-w-2xl">
       <h1 className="mb-4 text-xl font-bold">Edit product</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <EditProduct params={params} />
       </Suspense>
-    </>
+    </div>
   );
 }

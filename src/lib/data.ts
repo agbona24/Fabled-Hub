@@ -1,22 +1,18 @@
 // Shop text, banner and categories. Once a database is connected, products and
 // prices are managed in /admin.
 
+// Contact details and social links are edited in Admin → Settings.
+// The values here are used until they are saved there.
+
 // WhatsApp number in international format, digits only (e.g. "2348012345678").
 export const WHATSAPP_NUMBER = "2348169230593";
 
-export function whatsappLink(message: string) {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-}
-
-// Shown at the bottom of every shop page.
 export const contact = {
   phone: "+234 816 923 0593",
   // Type your shop address between the quotes. It stays hidden while empty.
   address: "",
 };
 
-// "network" can be "TikTok", "Facebook" or "Instagram". Add the page's full link
-// as "url" to make it tappable.
 export const socials: { network: "Facebook" | "Instagram" | "TikTok"; name: string; url?: string }[] = [
   { network: "TikTok", name: "@modestybyfabled_hub", url: "https://www.tiktok.com/@modestybyfabled_hub" },
   { network: "Instagram", name: "@modestybyfabled_hub", url: "https://www.instagram.com/modestybyfabled_hub/" },
@@ -94,6 +90,8 @@ export type Product = {
   fullImage?: string;
   // Extra photos uploaded in the admin. When set, these replace fullImage.
   photos?: string[];
+  // A link to a video on YouTube, TikTok, Instagram or Facebook, or to an .mp4 file.
+  video?: string;
   // Shown under "Bestsellers" on the homepage. "View All" shows every product.
   bestseller?: boolean;
   // Prices in naira. Without a price, the site shows "Price on request".

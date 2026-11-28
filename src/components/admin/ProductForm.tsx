@@ -57,7 +57,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
   useEffect(() => {
     if (!done) return;
     form.current?.reset();
-    router.push("/admin");
+    router.push("/admin/products");
   }, [done, router]);
 
   const onSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
@@ -189,6 +189,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           )}
           {product && <p className="text-xs text-neutral-500">Photo changes apply when you tap Save changes.</p>}
         </fieldset>
+
+        <label className="text-sm font-semibold">
+          Video link (optional)
+          <input key={product?.video} name="video" inputMode="url" autoCapitalize="none" maxLength={500} defaultValue={product?.video} placeholder="https://www.youtube.com/shorts/…" className={`mt-1 ${field}`} />
+          <span className="mt-1 block text-xs font-normal text-neutral-500">Upload the video to YouTube, TikTok, Instagram or Facebook (set it to public or unlisted), then paste its link. It uses no space on your site. Shoppers swipe to it after the main photo.</span>
+        </label>
 
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="bestseller" defaultChecked={product?.bestseller} className="size-5 accent-plum" />

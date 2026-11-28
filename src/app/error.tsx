@@ -1,8 +1,9 @@
 "use client";
 
-import { whatsappLink } from "@/lib/data";
+import { useWhatsApp } from "@/components/SettingsProvider";
 
 export default function ErrorScreen({ retry }: { error: unknown; retry: () => void }) {
+  const whatsappLink = useWhatsApp();
   return (
     <main className="mx-auto flex min-h-[70dvh] max-w-sm flex-col items-center justify-center gap-3 px-4 text-center">
       <h1 className="font-serif text-3xl text-plum">Something went wrong</h1>

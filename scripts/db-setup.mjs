@@ -19,6 +19,7 @@ try {
   const added = [
     ["stock", "INT UNSIGNED NULL AFTER old_price"],
     ["photos", "TEXT NULL AFTER full_image"],
+    ["video", "VARCHAR(500) NULL AFTER photos"],
   ];
   for (const [column, definition] of added) {
     const [found] = await db.query(`SHOW COLUMNS FROM fh_products LIKE '${column}'`);

@@ -16,11 +16,11 @@ async function Login() {
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto max-w-sm pt-16">
+    <main className="mx-auto min-h-dvh max-w-sm px-4 pt-20">
       <h1 className="mb-6 text-center font-serif text-3xl text-plum">Fabled Hub Admin</h1>
       <Suspense>
         <Login />
       </Suspense>
-    </div>
+    </main>
   );
 }

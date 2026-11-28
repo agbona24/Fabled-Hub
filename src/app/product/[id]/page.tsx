@@ -9,8 +9,10 @@ import { Price } from "@/components/Price";
 import { ProductActions } from "@/components/ProductActions";
 import { ProductGrid } from "@/components/ProductCard";
 import { ShareButton } from "@/components/ShareButton";
-import { categories, formatNaira, galleryFor, whatsappLink } from "@/lib/data";
+import { categories, formatNaira, galleryFor } from "@/lib/data";
 import { getProducts } from "@/lib/server/products";
+import { getSettings } from "@/lib/server/settings";
+import { whatsappUrl } from "@/lib/phone";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -39,7 +41,7 @@ export default function ProductPage({ params }: PageProps<"/product/[id]">) {
 
 async function ProductView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const products = await getProducts();
+  const [products, { whatsapp }] = await Promise.all([getProducts(), getSettings()]);
   const product = products.find((p) => p.id === id);
   if (!product) notFound();
 
@@ -49,7 +51,7 @@ async function ProductView({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Page className="px-4 pt-3">
       <div className="md:grid md:grid-cols-2 md:gap-8">
-        <Gallery key={product.id} productId={product.id} name={product.name} photos={galleryFor(product)} />
+        <Gallery key={product.id} productId={product.id} name={product.name} photos={galleryFor(product)} video={product.video} />
 
         <div className="flex flex-col gap-4 pt-4">
           {category && (
@@ -60,7 +62,7 @@ async function ProductView({ params }: { params: Promise<{ id: string }> }) {
             <Price price={product.price} oldPrice={product.oldPrice} format={formatNaira} />
           </div>
           <Availability stock={product.stock} />
-          <a href={whatsappLink(`Hello Fabled Hub, I have a question about the ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-semibold text-plum underline">
+          <a href={whatsappUrl(whatsapp, `Hello Fabled Hub, I have a question about the ${product.name}.`)} target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-semibold text-plum underline">
             Ask about sizes on WhatsApp
           </a>
           <ProductActions product={product} />

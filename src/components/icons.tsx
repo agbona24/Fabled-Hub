@@ -31,3 +31,12 @@ export const InstagramIcon = icon(<><rect x="3" y="3" width="18" height="18" rx=
 export const TikTokIcon = icon(<path d="M14 3v12a4.500 4.500 0 1 1-4.500-4.500M14 3c.5 3 2.500 4.800 5.500 5" />);
 export const ShareIcon = icon(<path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9" />);
 export const BellIcon = icon(<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />);
+export const GridIcon = icon(<><rect x="3" y="3" width="8" height="8" rx="1.500" /><rect x="13" y="3" width="8" height="8" rx="1.500" /><rect x="3" y="13" width="8" height="8" rx="1.500" /><rect x="13" y="13" width="8" height="8" rx="1.500" /></>);
+export const TagIcon = icon(<><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.500" cy="8.500" r="1.200" /></>);
+export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
+export const UsersIcon = icon(<><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4.500a4 4 0 0 1 0 7M18 15.500c2.500.7 4 2.500 4 5.500" /></>);
+export const SettingsIcon = icon(<><path d="M4 7h9m4 0h3M4 17h3m4 0h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>);
+export const MenuIcon = icon(<path d="M4 6h16M4 12h16M4 18h16" />);
+export const CloseIcon = icon(<path d="M6 6l12 12M18 6 6 18" />);
+export const ExternalIcon = icon(<path d="M14 4h6v6m0-6-9 9M19 14v6H4V5h6" />);
+export const PlayIcon = icon(<path d="M8 5v14l11-7z" fill="currentColor" />);

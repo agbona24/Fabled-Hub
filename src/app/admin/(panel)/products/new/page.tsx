@@ -12,11 +12,11 @@ async function NewProduct() {
 
 export default function NewProductPage() {
   return (
-    <>
+    <div className="mx-auto max-w-2xl">
       <h1 className="mb-4 text-xl font-bold">Add a product</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <NewProduct />
       </Suspense>
-    </>
+    </div>
   );
 }

@@ -95,7 +95,7 @@ async function withItems(rows: OrderRow[]): Promise<Order[]> {
 }
 
 // The newest orders, optionally with one status or matching a name, phone or order number.
-export async function readOrders({ status, search }: { status?: OrderStatus; search?: string } = {}) {
+export async function readOrders({ status, search, limit = 200 }: { status?: OrderStatus; search?: string; limit?: number } = {}) {
   const where: string[] = [];
   const values: string[] = [];
   if (status) {
@@ -107,7 +107,7 @@ export async function readOrders({ status, search }: { status?: OrderStatus; sea
     const like = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
     values.push(like, like, like);
   }
-  const [rows] = await db().query<OrderRow[]>(`${SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC LIMIT 200`, values);
+  const [rows] = await db().query<OrderRow[]>(`${SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC LIMIT ${Math.trunc(limit)}`, values);
   return withItems(rows);
 }
 

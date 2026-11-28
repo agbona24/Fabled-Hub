@@ -6,9 +6,10 @@ import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/server/auth";
-import { checkOldPrice, FormError, parseImage, parseImages, parsePrice, parseProduct, parseStock, slugify, text } from "@/lib/server/forms";
+import { checkOldPrice, FormError, parseImage, parseImages, parsePrice, parseProduct, parseSettings, parseStock, slugify, text } from "@/lib/server/forms";
 import { changeOrderStatus, OrderError, removeOrder } from "@/lib/server/orders";
 import { clearAttempts, countAttempt, isLimited } from "@/lib/server/rate-limit";
+import { db } from "@/lib/server/db";
 import { readAllProducts, readProduct } from "@/lib/server/products";
 import { removeUnusedImages, transaction } from "@/lib/server/transaction";
 import type { OrderStatus } from "@/lib/orders";
@@ -99,14 +100,14 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
     const kept = (existing?.photos ?? []).filter((path) => !removed.has(path) && path !== image);
     const extras = [...kept, ...morePhotos.map((upload) => `/media/${upload.id}`)];
     if (extras.length > MAX_EXTRA_PHOTOS) throw new FormError(`A product can have ${MAX_EXTRA_PHOTOS} extra photos. Remove some first.`);
-    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, extras.join("\n"), fields.bestseller, fields.hidden];
+    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, extras.join("\n"), fields.bestseller, fields.hidden, fields.video];
 
     await transaction(async (connection) => {
       for (const upload of [photo, ...morePhotos]) {
         if (upload) await connection.execute("INSERT INTO fh_images (id, mime, data) VALUES (?, ?, ?)", [upload.id, upload.mime, upload.data]);
       }
       if (existing) {
-        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, photos=?, full_image=NULL, bestseller=?, hidden=? WHERE id=?", [...values, id]);
+        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, photos=?, full_image=NULL, bestseller=?, hidden=?, video=? WHERE id=?", [...values, id]);
         if (stockEdited) await connection.execute("UPDATE fh_products SET stock = ? WHERE id = ?", [stock, id]);
       } else {
         const base = slugify(fields.name);
@@ -114,7 +115,7 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
         for (let n = 1; ; n++) {
           const newId = n === 1 ? base : `${base}-${n}`;
           const [result] = await connection.execute<ResultSetHeader>(
-            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, photos, bestseller, hidden, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)",
+            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, photos, bestseller, hidden, video, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
             [newId, ...values, stock],
           );
           if (result.affectedRows === 1) break;
@@ -165,6 +166,31 @@ export async function deleteOrder(_: ActionState, form: FormData): Promise<Actio
     await removeOrder(Number(form.get("id")));
     refresh();
     return { message: "Order deleted.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setVisibility(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const hidden = text(form, "hidden") === "1";
+    await db().execute("UPDATE fh_products SET hidden = ? WHERE id = ?", [hidden ? 1 : 0, text(form, "id")]);
+    publish();
+    return { message: hidden ? "Hidden from the shop." : "Showing in the shop.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function saveSettings(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const values = Object.entries(parseSettings(form));
+    await db().query("INSERT INTO fh_settings (name, value) VALUES ? ON DUPLICATE KEY UPDATE value = VALUES(value)", [values]);
+    updateTag("settings");
+    refresh();
+    return { message: "Settings saved.", done: Date.now() };
   } catch (error) {
     return failure(error);
   }

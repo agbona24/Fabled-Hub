@@ -2,12 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
-import { categories, collections, whatsappLink } from "@/lib/data";
+import { categories, collections } from "@/lib/data";
 import { ProductGrid } from "./ProductCard";
+import { useWhatsApp } from "./SettingsProvider";
 import { useProducts } from "./ProductsProvider";
 import { SearchIcon } from "./icons";
 
 export function ShopBrowser() {
+  const whatsappLink = useWhatsApp();
   const router = useRouter();
   const products = useProducts();
   const params = useSearchParams();

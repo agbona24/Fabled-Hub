@@ -1,22 +1,34 @@
-import Link from "next/link";
-import { logout } from "@/app/admin/actions";
+import { Suspense } from "react";
+import { AdminNav, Sidebar } from "@/components/admin/AdminNav";
+import { isSignedIn } from "@/lib/server/auth";
+import { isDatabaseConfigured } from "@/lib/server/db";
+import { countNewOrders } from "@/lib/server/orders";
+
+// The number of new orders, shown in the menu.
+async function NewOrders() {
+  if (!(await isSignedIn()) || !isDatabaseConfigured()) return null;
+  const count = await countNewOrders().catch(() => 0);
+  if (!count) return null;
+  return (
+    <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">
+      {count}
+      <span className="sr-only"> new</span>
+    </span>
+  );
+}
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
+  const badge = (
+    <Suspense>
+      <NewOrders />
+    </Suspense>
+  );
   return (
-    <>
-      <header className="mb-5 flex items-center justify-between gap-3 border-b border-blush pb-3">
-        <nav aria-label="Admin" className="flex items-center gap-4 font-serif text-xl text-plum">
-          <Link href="/admin">Products</Link>
-          <Link href="/admin/orders">Orders</Link>
-        </nav>
-        <div className="flex items-center gap-3 text-sm font-semibold text-plum">
-          <Link href="/">View shop</Link>
-          <form action={logout}>
-            <button type="submit" className="press rounded-full bg-blush px-4 py-2">Sign out</button>
-          </form>
-        </div>
-      </header>
-      {children}
-    </>
+    <div className="min-h-dvh md:pl-60 print:pl-0">
+      <Suspense fallback={<Sidebar />}>
+        <AdminNav badge={badge} />
+      </Suspense>
+      <main className="mx-auto max-w-4xl px-4 py-5">{children}</main>
+    </div>
   );
 }

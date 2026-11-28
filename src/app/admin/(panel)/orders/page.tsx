@@ -39,6 +39,12 @@ async function Orders({ searchParams }: { searchParams: Search }) {
         ))}
       </nav>
       {orders.length === 0 && <p className="py-8 text-center">No orders found.</p>}
+      {orders.length > 0 && (
+        // A plain link, because this downloads a file rather than opening a screen.
+        <a href={`/admin/orders/export${status ? `?status=${status}` : ""}`} download className="mb-3 inline-block text-sm font-semibold text-plum underline">
+          Download {status ?? "all"} orders (Excel / CSV)
+        </a>
+      )}
       <ul className="flex flex-col gap-3">
         {orders.map((order) => (
           <li key={order.id}>

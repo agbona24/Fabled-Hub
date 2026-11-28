@@ -3,9 +3,11 @@ import { DM_Serif_Display, Figtree } from "next/font/google";
 import { Suspense } from "react";
 import { Header } from "@/components/Header";
 import { ProductsProvider } from "@/components/ProductsProvider";
+import { SettingsProvider } from "@/components/SettingsProvider";
 import { TabBar } from "@/components/Nav";
 import { Toast } from "@/components/Toast";
 import { getProducts } from "@/lib/server/products";
+import { getSettings } from "@/lib/server/settings";
 import "./globals.css";
 
 const sans = Figtree({ variable: "--font-figtree", subsets: ["latin", "latin-ext"] });
@@ -27,21 +29,23 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const products = await getProducts();
+  const [products, settings] = await Promise.all([getProducts(), getSettings()]);
 
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} antialiased`}>
       <body>
-        <ProductsProvider products={products}>
-          <Suspense>
-            <Header />
-          </Suspense>
-          {children}
-          <Suspense>
-            <TabBar />
-          </Suspense>
-          <Toast />
-        </ProductsProvider>
+        <SettingsProvider settings={settings}>
+          <ProductsProvider products={products}>
+            <Suspense>
+              <Header />
+            </Suspense>
+            {children}
+            <Suspense>
+              <TabBar />
+            </Suspense>
+            <Toast />
+          </ProductsProvider>
+        </SettingsProvider>
       </body>
     </html>
   );

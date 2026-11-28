@@ -4,16 +4,24 @@ import { Suspense } from "react";
 import { DatabaseNotice } from "@/components/admin/DatabaseNotice";
 import { OrderActions } from "@/components/admin/OrderActions";
 import { OrderBadge } from "@/components/admin/OrderBadge";
+import { PrintButton } from "@/components/admin/PrintButton";
 import { formatNaira } from "@/lib/data";
-import { formatDate } from "@/lib/orders";
+import { formatDate, type Order } from "@/lib/orders";
+import { whatsappUrl } from "@/lib/phone";
 import { requireAdmin } from "@/lib/server/auth";
 import { isDatabaseConfigured } from "@/lib/server/db";
 import { readOrder } from "@/lib/server/orders";
 
-// Turns a local Nigerian number (080…) into the form WhatsApp links need (23480…).
-function whatsappNumber(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  return digits.startsWith("0") ? `234${digits.slice(1)}` : digits;
+// A ready-written update to send the customer, matching the order's status.
+function customerMessage({ id, status, customer, total }: Order) {
+  const amount = total === null ? "" : ` Total: ${formatNaira(total)}.`;
+  const text = {
+    new: `we received your order FH-${id}.${amount} Please confirm so we can prepare it.`,
+    confirmed: `your order FH-${id} is confirmed.${amount} We will deliver to: ${customer.address}.`,
+    delivered: `your order FH-${id} has been delivered. Thank you for shopping with us!`,
+    cancelled: `your order FH-${id} has been cancelled. Reply here if you have any questions.`,
+  }[status];
+  return `Hello ${customer.name}, this is Fabled Hub: ${text}`;
 }
 
 async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +35,7 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
+      <p className="hidden font-serif text-3xl text-plum print:block">Fabled Hub</p>
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-bold">Order FH-{order.id}</h1>
         <OrderBadge status={order.status} />
@@ -57,22 +66,31 @@ async function OrderDetails({ params }: { params: Promise<{ id: string }> }) {
         <dt className="font-semibold">Name</dt>
         <dd>{customer.name}</dd>
         <dt className="font-semibold">Phone</dt>
-        <dd><a href={`https://wa.me/${whatsappNumber(customer.phone)}`} target="_blank" rel="noopener noreferrer" className="underline">{customer.phone} (WhatsApp)</a></dd>
+        <dd><a href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`} className="underline">{customer.phone}</a></dd>
         <dt className="font-semibold">Email</dt>
         <dd className="break-all"><a href={`mailto:${customer.email}`} className="underline">{customer.email}</a></dd>
         <dt className="font-semibold">Address</dt>
         <dd>{customer.address}</dd>
       </dl>
 
-      <OrderActions key={order.status} id={order.id} status={order.status} />
+      <div className="mt-4 flex flex-wrap gap-3 print:hidden">
+        <a href={whatsappUrl(customer.phone, customerMessage(order))} target="_blank" rel="noopener noreferrer" className="press rounded-full bg-plum px-5 py-2.5 text-sm font-semibold text-white">Message customer on WhatsApp</a>
+        <PrintButton />
+      </div>
+
+      <div className="print:hidden">
+        <OrderActions key={order.status} id={order.id} status={order.status} />
+      </div>
     </>
   );
 }
 
 export default function OrderPage({ params }: PageProps<"/admin/orders/[id]">) {
   return (
-    <Suspense fallback={<p>Loading order…</p>}>
-      <OrderDetails params={params} />
-    </Suspense>
+    <div className="mx-auto max-w-2xl">
+      <Suspense fallback={<p>Loading order…</p>}>
+        <OrderDetails params={params} />
+      </Suspense>
+    </div>
   );
 }

@@ -4,8 +4,10 @@ import { Hero } from "@/components/Hero";
 import { Page } from "@/components/Page";
 import { ProductGrid } from "@/components/ProductCard";
 import { ArrowIcon, CardIcon, DiamondIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
-import { categories, collections, review, whatsappLink } from "@/lib/data";
+import { categories, collections, review } from "@/lib/data";
 import { getProducts } from "@/lib/server/products";
+import { getSettings } from "@/lib/server/settings";
+import { whatsappUrl } from "@/lib/phone";
 
 const promises = [
   { label: "Premium Quality", Icon: DiamondIcon },
@@ -23,7 +25,7 @@ function ViewAll({ href = "/shop" }: { href?: string }) {
 }
 
 export default async function Home() {
-  const products = await getProducts();
+  const [products, { whatsapp }] = await Promise.all([getProducts(), getSettings()]);
 
   return (
     <Page>
@@ -92,7 +94,7 @@ export default async function Home() {
         </div>
       </figure>
 
-      <a href={whatsappLink("Hello Fabled Hub, I would like to place an order.")} target="_blank" rel="noopener noreferrer" className="press mx-4 flex items-center justify-center gap-3 rounded-full bg-plum px-4 py-3.5 font-semibold text-white shadow-lg hover:bg-plum-dark md:mx-auto md:max-w-xl">
+      <a href={whatsappUrl(whatsapp, "Hello Fabled Hub, I would like to place an order.")} target="_blank" rel="noopener noreferrer" className="press mx-4 flex items-center justify-center gap-3 rounded-full bg-plum px-4 py-3.5 font-semibold text-white shadow-lg hover:bg-plum-dark md:mx-auto md:max-w-xl">
         <WhatsAppIcon className="size-7" />
         Chat on WhatsApp to Order
         <ArrowIcon className="size-5" />

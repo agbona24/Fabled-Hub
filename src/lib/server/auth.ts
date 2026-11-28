@@ -41,13 +41,17 @@ export async function endSession() {
   (await cookies()).delete(COOKIE);
 }
 
-// Call at the top of every admin page and action.
-export async function requireAdmin(returnTo?: string) {
+export async function isSignedIn() {
   // Always checked at request time: the result depends on the cookie and the clock.
   await connection();
   const value = (await cookies()).get(COOKIE)?.value ?? "";
   const [expires, signature] = value.split(".");
-  if (!isAdminConfigured() || !signature || !matches(signature, sign(expires)) || !(Number(expires) > Date.now())) {
+  return isAdminConfigured() && Boolean(signature) && matches(signature, sign(expires)) && Number(expires) > Date.now();
+}
+
+// Call at the top of every admin page and action.
+export async function requireAdmin(returnTo?: string) {
+  if (!(await isSignedIn())) {
     redirect(returnTo ? `/admin/login?next=${encodeURIComponent(returnTo)}` : "/admin/login");
   }
 }

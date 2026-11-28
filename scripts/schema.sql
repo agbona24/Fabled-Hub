@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS fh_products (
   image       VARCHAR(255) NOT NULL,
   full_image  VARCHAR(255) NULL,
   photos      TEXT         NULL COMMENT 'Extra photos, one address per line. NULL = use full_image',
+  video       VARCHAR(500) NULL COMMENT 'Link to a video hosted elsewhere',
   bestseller  TINYINT(1)   NOT NULL DEFAULT 0,
   hidden      TINYINT(1)   NOT NULL DEFAULT 0,
   position    INT          NOT NULL DEFAULT 0,
@@ -47,4 +48,9 @@ CREATE TABLE IF NOT EXISTS fh_order_items (
   price       INT UNSIGNED NULL,
   image       VARCHAR(255) NOT NULL,
   FOREIGN KEY (order_id) REFERENCES fh_orders (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS fh_settings (
+  name   VARCHAR(50)  NOT NULL PRIMARY KEY,
+  value  VARCHAR(500) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

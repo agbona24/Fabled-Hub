@@ -20,4 +20,8 @@ Add the same settings as environment variables on your host, including `SITE_URL
 - **Products:** add and edit products and photos, change prices in bulk, set stock.
 - **Orders:** see each order with photos and customer details. Confirming takes items out of stock; cancelling returns them.
 
-Banner slides, categories and the WhatsApp number are in `src/lib/data.ts`.
+The WhatsApp number, phone, address and social links are edited in **Admin → Settings**. Banner slides and categories are in `src/lib/data.ts`.
+
+Product videos are links to YouTube, TikTok, Instagram, Facebook or an `.mp4` file, so they use no hosting storage.
+
+After pulling an update that adds database fields, run `npm run db:setup` again. It never overwrites saved data.
