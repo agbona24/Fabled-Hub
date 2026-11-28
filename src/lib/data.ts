@@ -139,10 +139,3 @@ export const seedProducts: Product[] = [
   { id: "mauve-open-back-romper", name: "Mauve Open-Back Romper", category: "gym", image: "/images/front/mauve-open-back-romper.jpg", fullImage: "/images/mauve-open-back-romper.jpg", price: 13500 },
   { id: "brown-shaping-bodysuit", name: "Brown Shaping Bodysuit", category: "casual", image: "/images/front/brown-shaping-bodysuit.jpg", fullImage: "/images/brown-shaping-bodysuit.jpg", price: 11000 },
 ];
-
-// Sample text from the design mockup. Replace with a real customer review before launch.
-export const review = {
-  quote: "The quality is amazing, the fit is perfect and delivery was super fast. I’ll definitely be ordering again!",
-  author: "Amaka O.",
-  image: "/images/reviewer.svg",
-};

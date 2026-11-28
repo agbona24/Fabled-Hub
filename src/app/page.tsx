@@ -4,7 +4,7 @@ import { Hero } from "@/components/Hero";
 import { Page } from "@/components/Page";
 import { ProductGrid } from "@/components/ProductCard";
 import { ArrowIcon, CardIcon, DiamondIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
-import { categories, collections, review } from "@/lib/data";
+import { categories, collections } from "@/lib/data";
 import { getProducts } from "@/lib/server/products";
 import { getSettings } from "@/lib/server/settings";
 import { whatsappUrl } from "@/lib/phone";
@@ -85,16 +85,7 @@ export default async function Home() {
         ))}
       </ul>
 
-      <figure className="m-4 flex items-center gap-4 rounded-2xl bg-blush p-4">
-        <Image src={review.image} alt="" width={88} height={88} className="size-18 shrink-0 rounded-full object-cover sm:size-22" />
-        <div>
-          <p role="img" aria-label="5 out of 5 stars" className="text-lg tracking-widest text-amber-400">★★★★★</p>
-          <blockquote className="text-sm sm:text-base">“{review.quote}”</blockquote>
-          <figcaption className="mt-1 text-sm font-bold">– {review.author}</figcaption>
-        </div>
-      </figure>
-
-      <a href={whatsappUrl(whatsapp, "Hello Fabled Hub, I would like to place an order.")} target="_blank" rel="noopener noreferrer" className="press mx-4 flex items-center justify-center gap-3 rounded-full bg-plum px-4 py-3.5 font-semibold text-white shadow-lg hover:bg-plum-dark md:mx-auto md:max-w-xl">
+      <a href={whatsappUrl(whatsapp, "Hello Fabled Hub, I would like to place an order.")} target="_blank" rel="noopener noreferrer" className="press mx-4 mt-6 flex items-center justify-center gap-3 rounded-full bg-plum px-4 py-3.5 font-semibold text-white shadow-lg hover:bg-plum-dark md:mx-auto md:max-w-xl">
         <WhatsAppIcon className="size-7" />
         Chat on WhatsApp to Order
         <ArrowIcon className="size-5" />
