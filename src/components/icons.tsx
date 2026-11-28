@@ -30,3 +30,4 @@ export const FacebookIcon = icon(<path d="M15 3h-2.500A3.500 3.500 0 0 0 9 6.500
 export const InstagramIcon = icon(<><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.200" cy="6.800" r=".6" fill="currentColor" /></>);
 export const TikTokIcon = icon(<path d="M14 3v12a4.500 4.500 0 1 1-4.500-4.500M14 3c.5 3 2.500 4.800 5.500 5" />);
 export const ShareIcon = icon(<path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9" />);
+export const BellIcon = icon(<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />);

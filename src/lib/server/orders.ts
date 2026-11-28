@@ -44,7 +44,7 @@ export async function createOrder(items: RequestedItem[], details: Customer) {
     if (stock !== undefined && wanted.get(product.id)! > stock) {
       throw new OrderError(stock === 0 ? `${product.name} is out of stock.` : `Only ${stock} of ${product.name} left.`);
     }
-    return { productId: product.id, name: product.name, size, quantity, price: product.price, image: product.fullImage ?? product.image };
+    return { productId: product.id, name: product.name, size, quantity, price: product.price, image: product.image };
   });
   const total = lines.every((l) => l.price) ? lines.reduce((sum, l) => sum + l.price! * l.quantity, 0) : null;
 

@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
-import { categories, whatsappLink } from "@/lib/data";
+import { categories, collections, whatsappLink } from "@/lib/data";
 import { ProductGrid } from "./ProductCard";
 import { useProducts } from "./ProductsProvider";
 import { SearchIcon } from "./icons";
@@ -16,10 +16,11 @@ export function ShopBrowser() {
   const [query, setQuery] = useState("");
   const category = categories.find((c) => c.id === selected);
   const type = category?.types?.find((t) => t.id === selectedType);
-  const groupName = type?.name ?? category?.name;
+  const collection = collections.find((c) => c.id === selected);
+  const groupName = type?.name ?? category?.name ?? collection?.name;
 
   const visible = products.filter(
-    (p) => (!category || p.category === category.id) && (!type || p.type === type.id) && p.name.toLowerCase().includes(query.trim().toLowerCase()),
+    (p) => (!category || p.category === category.id) && (!collection || collection.includes(p)) && (!type || p.type === type.id) && p.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   // Keep the selected category chip in view.
@@ -30,7 +31,8 @@ export function ShopBrowser() {
     if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
   }, [selected]);
 
-  const chips = [{ id: "", name: "All" }, ...categories];
+  // New Arrivals and Sale are offered only while they contain something.
+  const chips = [{ id: "", name: "All" }, ...collections.filter((c) => products.some(c.includes) || c.id === selected), ...categories];
 
   return (
     <>
@@ -42,7 +44,7 @@ export function ShopBrowser() {
 
       <div ref={chipRow} role="group" aria-label="Categories" className="no-scrollbar relative -mx-4 flex gap-2 overflow-x-auto px-4 py-3">
         {chips.map((chip) => {
-          const active = (category?.id ?? "") === chip.id;
+          const active = (category?.id ?? collection?.id ?? "") === chip.id;
           return (
             <button
               key={chip.id}
@@ -76,7 +78,7 @@ export function ShopBrowser() {
         </div>
       )}
 
-      <ViewTransition key={`${category?.id ?? "all"}-${type?.id ?? ""}`} enter="page" default="none">
+      <ViewTransition key={`${category?.id ?? collection?.id ?? "all"}-${type?.id ?? ""}`} enter="page" default="none">
         <div>
           {visible.length > 0 ? (
             <ProductGrid products={visible} />

@@ -19,6 +19,7 @@ export function PriceTable({ products }: { products: AdminProduct[] }) {
   return (
     <>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className={`mb-3 ${field}`} />
+      <p className="mb-3 text-xs text-neutral-600">To put an item on <b>Sale</b>, set an old price higher than its price. Products you add appear under <b>New Arrivals</b> for 30 days.</p>
       <label className="mb-3 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} className="size-5 accent-plum" />
         Show only low or out of stock

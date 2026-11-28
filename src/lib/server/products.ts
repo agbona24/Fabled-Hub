@@ -17,8 +17,10 @@ type Row = RowDataPacket & {
   sizes: string | null;
   image: string;
   full_image: string | null;
+  photos: string | null;
   bestseller: number;
   hidden: number;
+  is_new: number;
 };
 
 function toProduct(row: Row): AdminProduct {
@@ -32,20 +34,26 @@ function toProduct(row: Row): AdminProduct {
     stock: row.stock ?? undefined,
     sizes: row.sizes === null ? undefined : row.sizes.split(",").filter(Boolean),
     image: row.image,
-    fullImage: row.full_image ?? undefined,
+    photos: row.photos?.split("\n").filter(Boolean) ?? (row.full_image ? [row.full_image] : []),
     bestseller: Boolean(row.bestseller),
     hidden: Boolean(row.hidden),
+    isNew: Boolean(row.is_new),
   };
 }
 
+// "New" means added in the last 30 days, and after the first import of the starting catalog.
+const SELECT = `SELECT p.*,
+    (p.created_at > NOW() - INTERVAL 30 DAY AND p.created_at > first.added + INTERVAL 5 MINUTE) AS is_new
+  FROM fh_products p CROSS JOIN (SELECT MIN(created_at) AS added FROM fh_products) AS first`;
+
 // Always reads the latest rows. For the admin area.
 export async function readAllProducts() {
-  const [rows] = await db().query<Row[]>("SELECT * FROM fh_products ORDER BY position, created_at, id");
+  const [rows] = await db().query<Row[]>(`${SELECT} ORDER BY p.position, p.created_at DESC, p.id`);
   return rows.map(toProduct);
 }
 
 export async function readProduct(id: string) {
-  const [rows] = await db().execute<Row[]>("SELECT * FROM fh_products WHERE id = ?", [id]);
+  const [rows] = await db().execute<Row[]>(`${SELECT} WHERE p.id = ?`, [id]);
   return rows[0] ? toProduct(rows[0]) : null;
 }
 

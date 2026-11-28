@@ -50,6 +50,32 @@ button {
   from { opacity: 0; translate: 0 1.5rem; }
 }
 
+/* Photos zoom as you scroll. Browsers without scroll-linked animation show them still. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Product cards: grow to full size as they scroll into view, so nothing is cut off. */
+    .zoom-in {
+      view-timeline-name: --card;
+    }
+    .zoom-in img {
+      animation: zoom-in linear both;
+      animation-timeline: --card;
+      animation-range: entry 0% cover 45%;
+    }
+    /* Product screen: the photo zooms closer as you scroll down past it. */
+    .zoom-out-frame {
+      view-timeline-name: --photo;
+    }
+    .zoom-out-frame img {
+      animation: zoom-closer linear both;
+      animation-timeline: --photo;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+  }
+}
+@keyframes zoom-in { from { scale: 0.8; } to { scale: 1; } }
+@keyframes zoom-closer { from { scale: 1; } to { scale: 1.25; } }
+
 /* Screen transitions */
 ::view-transition {
   pointer-events: none;

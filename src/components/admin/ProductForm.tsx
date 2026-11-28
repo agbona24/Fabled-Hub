@@ -4,27 +4,31 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteProduct, saveProduct } from "@/app/admin/actions";
-import { categories, DEFAULT_SIZES } from "@/lib/data";
+import { categories, DEFAULT_SIZES, MAX_EXTRA_PHOTOS } from "@/lib/data";
 import type { AdminProduct } from "@/lib/server/products";
 import { button, field, Status } from "./ui";
 import { useAdminForm } from "./useAdminForm";
 
 const MAX_SIDE = 1600;
+// Small enough that a main photo and every extra photo fit in one upload.
+const MAX_BYTES = 420_000;
 
 // Shrinks a phone photo before upload, so pages load quickly and the database stays small.
 async function shrink(file: File) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
   const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-  if (!blob) throw new Error("Could not read photo");
-  return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  for (let side = MAX_SIDE, quality = 0.85; ; side = Math.round(side * 0.85), quality = Math.max(0.7, quality - 0.05)) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (!blob) throw new Error("Could not read photo");
+    if (blob.size <= MAX_BYTES || side < 700) return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  }
 }
 
 export function ProductForm({ product }: { product?: AdminProduct }) {
@@ -35,6 +39,18 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
   const [photoError, setPhotoError] = useState("");
   const [preparing, setPreparing] = useState(false);
   const busy = preparing || save.pending || remove.pending;
+
+  // Extra photos: ones already saved (some may be marked for removal) and newly chosen ones.
+  const saved = product?.photos ?? [];
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [added, setAdded] = useState<{ file: File; url: string }[]>([]);
+  const room = MAX_EXTRA_PHOTOS - (saved.length - removed.filter((path) => saved.includes(path)).length) - added.length;
+
+  const addPhotos = (files: FileList | null) => {
+    const chosen = Array.from(files ?? []);
+    setPhotoError(chosen.length > room ? `Only ${MAX_EXTRA_PHOTOS} extra photos are allowed. Some were not added.` : "");
+    setAdded([...added, ...chosen.slice(0, Math.max(room, 0)).map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+  };
 
   // Back to the product list once saved or deleted.
   const done = save.state.done ?? remove.state.done;
@@ -50,10 +66,9 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
     setPhotoError("");
     setPreparing(true);
     try {
-      for (const name of ["photo", "backPhoto"]) {
-        const file = data.get(name);
-        if (file instanceof File && file.size > 0) data.set(name, await shrink(file));
-      }
+      const main = data.get("photo");
+      if (main instanceof File && main.size > 0) data.set("photo", await shrink(main));
+      for (const { file } of added) data.append("morePhotos", await shrink(file));
       save.submit(data);
     } catch {
       setPhotoError("Could not read that photo. Choose a JPG or PNG.");
@@ -66,7 +81,15 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
 
   return (
     <>
-      <form ref={form} onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form
+        ref={form}
+        onSubmit={onSubmit}
+        onReset={() => {
+          setAdded([]);
+          setRemoved([]);
+        }}
+        className="flex flex-col gap-4"
+      >
         <input type="hidden" name="id" value={product?.id ?? ""} />
         <label className="text-sm font-semibold">
           Product name
@@ -112,28 +135,60 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           This item has no sizes
         </label>
 
-        {[
-          { name: "photo", label: product ? "Replace main photo" : "Main photo", current: product?.image, required: !product },
-          { name: "backPhoto", label: "Second photo, e.g. back view (optional)", current: product?.fullImage, required: false },
-        ].map((photo) => (
-          <label key={photo.name} className="flex items-center gap-3 text-sm font-semibold">
-            {photo.current && (
-              <span className="relative h-20 w-15 shrink-0 overflow-hidden rounded-lg bg-blush">
-                <Image src={photo.current} alt="Current photo" fill sizes="60px" className="object-contain" />
-              </span>
-            )}
-            <span className="min-w-0 flex-1">
-              {photo.label}
-              <input type="file" name={photo.name} accept="image/jpeg,image/png,image/webp" required={photo.required} className={`mt-1 ${field} text-sm`} />
+        <label className="flex items-center gap-3 text-sm font-semibold">
+          {product && (
+            <span className="relative h-20 w-15 shrink-0 overflow-hidden rounded-lg bg-blush">
+              <Image src={product.image} alt="Current main photo" fill sizes="60px" className="object-contain" />
             </span>
-          </label>
-        ))}
-        {product?.fullImage && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="removeBackPhoto" className="size-5 accent-plum" />
-            Remove the second photo
-          </label>
-        )}
+          )}
+          <span className="min-w-0 flex-1">
+            {product ? "Replace main photo" : "Main photo"}
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required={!product} className={`mt-1 ${field} text-sm`} />
+          </span>
+        </label>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">More photos (up to {MAX_EXTRA_PHOTOS}): back, side, close-up</legend>
+          {(saved.length > 0 || added.length > 0) && (
+            <ul className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {saved.map((path) => {
+                const off = removed.includes(path);
+                return (
+                  <li key={path} className="flex flex-col gap-1">
+                    <span className={`relative block aspect-3/4 overflow-hidden rounded-lg bg-blush ${off ? "opacity-30" : ""}`}>
+                      <Image src={path} alt="Saved photo" fill sizes="140px" className="object-contain" />
+                    </span>
+                    {off && <input type="hidden" name="removePhoto" value={path} />}
+                    <button type="button" onClick={() => setRemoved(off ? removed.filter((p) => p !== path) : [...removed, path])} className="press text-xs font-semibold text-red-700 underline">{off ? "Keep" : "Remove"}</button>
+                  </li>
+                );
+              })}
+              {added.map((photo) => (
+                <li key={photo.url} className="flex flex-col gap-1">
+                  {/* A preview of a file on this device, so the image optimiser is not used. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo.url} alt={`New photo ${photo.file.name}`} className="aspect-3/4 w-full rounded-lg bg-blush object-contain ring-2 ring-plum" />
+                  <button type="button" onClick={() => setAdded(added.filter((p) => p !== photo))} className="press text-xs font-semibold text-red-700 underline">Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {room > 0 && (
+            <input
+              type="file"
+              multiple
+              aria-label="Add more photos"
+              data-more-photos
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => {
+                addPhotos(event.target.files);
+                event.target.value = "";
+              }}
+              className={`${field} text-sm`}
+            />
+          )}
+          {product && <p className="text-xs text-neutral-500">Photo changes apply when you tap Save changes.</p>}
+        </fieldset>
 
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="bestseller" defaultChecked={product?.bestseller} className="size-5 accent-plum" />

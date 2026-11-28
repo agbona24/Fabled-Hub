@@ -1,11 +1,12 @@
 "use server";
 
+import { galleryFor, MAX_EXTRA_PHOTOS } from "@/lib/data";
 import type { ResultSetHeader } from "mysql2/promise";
 import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/server/auth";
-import { checkOldPrice, FormError, parseImage, parsePrice, parseProduct, parseStock, slugify, text } from "@/lib/server/forms";
+import { checkOldPrice, FormError, parseImage, parseImages, parsePrice, parseProduct, parseStock, slugify, text } from "@/lib/server/forms";
 import { changeOrderStatus, OrderError, removeOrder } from "@/lib/server/orders";
 import { clearAttempts, countAttempt, isLimited } from "@/lib/server/rate-limit";
 import { readAllProducts, readProduct } from "@/lib/server/products";
@@ -86,24 +87,26 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
     const id = text(form, "id");
     const fields = parseProduct(form);
     const photo = await parseImage(form, "photo");
-    const backPhoto = await parseImage(form, "backPhoto");
+    const morePhotos = await parseImages(form, "morePhotos");
     const existing = id ? await readProduct(id) : null;
     const stockEdited = !existing || text(form, "stock") !== text(form, "stockWas");
     const stock = stockEdited ? parseStock(text(form, "stock"), "Stock") : (existing.stock ?? null);
     if (id && !existing) throw new FormError("This product no longer exists.");
-    if (!existing && !photo) throw new FormError("Add a photo for the new product.");
+    if (!existing && !photo) throw new FormError("Add a main photo for the new product.");
 
     const image = photo ? `/media/${photo.id}` : existing!.image;
-    let fullImage = backPhoto ? `/media/${backPhoto.id}` : (existing?.fullImage ?? null);
-    if (!backPhoto && form.get("removeBackPhoto")) fullImage = null;
-    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, fullImage, fields.bestseller, fields.hidden];
+    const removed = new Set(form.getAll("removePhoto").map(String));
+    const kept = (existing?.photos ?? []).filter((path) => !removed.has(path) && path !== image);
+    const extras = [...kept, ...morePhotos.map((upload) => `/media/${upload.id}`)];
+    if (extras.length > MAX_EXTRA_PHOTOS) throw new FormError(`A product can have ${MAX_EXTRA_PHOTOS} extra photos. Remove some first.`);
+    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, extras.join("\n"), fields.bestseller, fields.hidden];
 
     await transaction(async (connection) => {
-      for (const upload of [photo, backPhoto]) {
+      for (const upload of [photo, ...morePhotos]) {
         if (upload) await connection.execute("INSERT INTO fh_images (id, mime, data) VALUES (?, ?, ?)", [upload.id, upload.mime, upload.data]);
       }
       if (existing) {
-        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, full_image=?, bestseller=?, hidden=? WHERE id=?", [...values, id]);
+        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, photos=?, full_image=NULL, bestseller=?, hidden=? WHERE id=?", [...values, id]);
         if (stockEdited) await connection.execute("UPDATE fh_products SET stock = ? WHERE id = ?", [stock, id]);
       } else {
         const base = slugify(fields.name);
@@ -111,14 +114,14 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
         for (let n = 1; ; n++) {
           const newId = n === 1 ? base : `${base}-${n}`;
           const [result] = await connection.execute<ResultSetHeader>(
-            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, full_image, bestseller, hidden, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)",
+            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, photos, bestseller, hidden, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)",
             [newId, ...values, stock],
           );
           if (result.affectedRows === 1) break;
           if (n >= 50) throw new FormError("Too many products share this name. Choose another.");
         }
       }
-      await removeUnusedImages(connection, [existing?.image, existing?.fullImage]);
+      if (existing) await removeUnusedImages(connection, galleryFor(existing));
     });
 
     publish();
@@ -135,7 +138,7 @@ export async function deleteProduct(_: ActionState, form: FormData): Promise<Act
     if (existing) {
       await transaction(async (connection) => {
         await connection.execute("DELETE FROM fh_products WHERE id = ?", [existing.id]);
-        await removeUnusedImages(connection, [existing.image, existing.fullImage]);
+        await removeUnusedImages(connection, galleryFor(existing));
       });
       publish();
     }

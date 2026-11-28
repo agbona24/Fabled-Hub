@@ -79,6 +79,17 @@ export async function parseImage(form: FormData, name: string) {
   return { id: randomBytes(16).toString("hex"), mime, data };
 }
 
+export async function parseImages(form: FormData, name: string) {
+  const uploads = [];
+  for (const file of form.getAll(name)) {
+    const single = new FormData();
+    single.set(name, file);
+    const upload = await parseImage(single, name);
+    if (upload) uploads.push(upload);
+  }
+  return uploads;
+}
+
 export function slugify(name: string) {
   return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "product";
 }

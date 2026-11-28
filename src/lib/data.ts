@@ -18,7 +18,9 @@ export const contact = {
 // "network" can be "TikTok", "Facebook" or "Instagram". Add the page's full link
 // as "url" to make it tappable.
 export const socials: { network: "Facebook" | "Instagram" | "TikTok"; name: string; url?: string }[] = [
-  { network: "TikTok", name: "@modestybyfabledhub", url: "https://www.tiktok.com/@modestybyfabledhub" },
+  { network: "TikTok", name: "@modestybyfabled_hub", url: "https://www.tiktok.com/@modestybyfabled_hub" },
+  { network: "Instagram", name: "@modestybyfabled_hub", url: "https://www.instagram.com/modestybyfabled_hub/" },
+  { network: "Facebook", name: "ModestybyFabledHub", url: "https://www.facebook.com/ModestybyFabledHub/" },
 ];
 
 export function formatNaira(amount: number) {
@@ -90,6 +92,8 @@ export type Product = {
   image: string;
   // Optional larger photo (e.g. front and back), opened when the picture is tapped.
   fullImage?: string;
+  // Extra photos uploaded in the admin. When set, these replace fullImage.
+  photos?: string[];
   // Shown under "Bestsellers" on the homepage. "View All" shows every product.
   bestseller?: boolean;
   // Prices in naira. Without a price, the site shows "Price on request".
@@ -99,7 +103,26 @@ export type Product = {
   sizes?: string[];
   // Units available. Not set = stock is not tracked; 0 = out of stock.
   stock?: number;
+  // Added in the admin within the last 30 days.
+  isNew?: boolean;
 };
+
+// Every photo of a product, main photo first.
+export const MAX_EXTRA_PHOTOS = 7;
+export function galleryFor(product: Product) {
+  const extras = product.photos ?? (product.fullImage ? [product.fullImage] : []);
+  return [...new Set([product.image, ...extras])];
+}
+
+export function isOnSale(product: Product) {
+  return Boolean(product.price && product.oldPrice && product.oldPrice > product.price);
+}
+
+// Shop filters that gather products from every category.
+export const collections = [
+  { id: "new", name: "New Arrivals", includes: (product: Product) => Boolean(product.isNew) },
+  { id: "sale", name: "Sale", includes: isOnSale },
+];
 
 // Starting catalog with DUMMY PRICES. Used until a database is connected, and
 // copied into it by `npm run db:setup`.

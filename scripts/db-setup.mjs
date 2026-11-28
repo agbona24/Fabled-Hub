@@ -16,8 +16,14 @@ try {
   db = await mysql.createConnection({ ...connectionOptions(), multipleStatements: true });
   await db.query(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
   // Adds columns introduced after a database was first set up.
-  const [columns] = await db.query("SHOW COLUMNS FROM fh_products LIKE 'stock'");
-  if (columns.length === 0) await db.query("ALTER TABLE fh_products ADD COLUMN stock INT UNSIGNED NULL AFTER old_price");
+  const added = [
+    ["stock", "INT UNSIGNED NULL AFTER old_price"],
+    ["photos", "TEXT NULL AFTER full_image"],
+  ];
+  for (const [column, definition] of added) {
+    const [found] = await db.query(`SHOW COLUMNS FROM fh_products LIKE '${column}'`);
+    if (found.length === 0) await db.query(`ALTER TABLE fh_products ADD COLUMN ${column} ${definition}`);
+  }
   console.log("Tables are ready.");
 
   const [[{ total }]] = await db.query("SELECT COUNT(*) AS total FROM fh_products");

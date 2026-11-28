@@ -24,9 +24,9 @@ export async function removeUnusedImages(connection: PoolConnection, paths: (str
     if (!path?.startsWith("/media/")) continue;
     await connection.execute(
       `DELETE FROM fh_images WHERE id = ?
-         AND NOT EXISTS (SELECT 1 FROM fh_products WHERE image = ? OR full_image = ?)
+         AND NOT EXISTS (SELECT 1 FROM fh_products WHERE image = ? OR full_image = ? OR INSTR(photos, ?) > 0)
          AND NOT EXISTS (SELECT 1 FROM fh_order_items WHERE image = ?)`,
-      [path.slice("/media/".length), path, path, path],
+      [path.slice("/media/".length), path, path, path, path],
     );
   }
 }

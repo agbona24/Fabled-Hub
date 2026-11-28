@@ -46,7 +46,7 @@ export function CheckoutForm({ lines, onCheck }: { lines: CartLine[]; onCheck: (
     const url = result.status === "saved"
       ? result.url
       : whatsappLink(orderMessage({
-          lines: lines.map((l) => ({ ...l, image: l.fullImage ?? l.image })),
+          lines,
           customer,
           origin: window.location.origin,
         }));

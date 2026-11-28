@@ -4,7 +4,7 @@ import { Hero } from "@/components/Hero";
 import { Page } from "@/components/Page";
 import { ProductGrid } from "@/components/ProductCard";
 import { ArrowIcon, CardIcon, DiamondIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
-import { categories, review, whatsappLink } from "@/lib/data";
+import { categories, collections, review, whatsappLink } from "@/lib/data";
 import { getProducts } from "@/lib/server/products";
 
 const promises = [
@@ -14,9 +14,9 @@ const promises = [
   { label: "Easy Returns", Icon: ReturnIcon },
 ];
 
-function ViewAll() {
+function ViewAll({ href = "/shop" }: { href?: string }) {
   return (
-    <Link href="/shop" transitionTypes={["nav-forward"]} className="press flex shrink-0 items-center gap-1 text-sm font-semibold text-plum">
+    <Link href={href} transitionTypes={["nav-forward"]} className="press flex shrink-0 items-center gap-1 text-sm font-semibold text-plum">
       View All <ArrowIcon className="size-4" />
     </Link>
   );
@@ -58,6 +58,21 @@ export default async function Home() {
         </div>
         <ProductGrid products={products.filter((p) => p.bestseller)} />
       </section>
+
+      {/* New Arrivals and Sale appear only when there is something to show. */}
+      {collections.map((collection) => {
+        const items = products.filter(collection.includes).slice(0, 4);
+        if (items.length === 0) return null;
+        return (
+          <section key={collection.id} className="px-4 pb-6">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-2xl font-bold text-plum">{collection.name}</h2>
+              <ViewAll href={`/shop?category=${collection.id}`} />
+            </div>
+            <ProductGrid products={items} morph={false} />
+          </section>
+        );
+      })}
 
       <ul className="grid grid-cols-2 gap-4 bg-blush/50 p-4 sm:grid-cols-4 md:rounded-2xl">
         {promises.map(({ label, Icon }) => (

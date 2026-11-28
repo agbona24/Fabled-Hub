@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS fh_products (
   sizes       VARCHAR(255) NULL COMMENT 'Comma separated. NULL = default sizes, empty = no sizes',
   image       VARCHAR(255) NOT NULL,
   full_image  VARCHAR(255) NULL,
+  photos      TEXT         NULL COMMENT 'Extra photos, one address per line. NULL = use full_image',
   bestseller  TINYINT(1)   NOT NULL DEFAULT 0,
   hidden      TINYINT(1)   NOT NULL DEFAULT 0,
   position    INT          NOT NULL DEFAULT 0,
