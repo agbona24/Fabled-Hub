@@ -4,7 +4,9 @@ import { Hero } from "@/components/Hero";
 import { Page } from "@/components/Page";
 import { ProductGrid } from "@/components/ProductCard";
 import { ArrowIcon, CardIcon, DiamondIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
-import { categories, collections } from "@/lib/data";
+import { JsonLd } from "@/components/JsonLd";
+import { categories, collections, shopPath } from "@/lib/data";
+import { pageMetadata, storeData } from "@/lib/seo";
 import { getProducts } from "@/lib/server/products";
 import { getSettings } from "@/lib/server/settings";
 import { whatsappUrl } from "@/lib/phone";
@@ -24,11 +26,15 @@ function ViewAll({ href = "/shop" }: { href?: string }) {
   );
 }
 
+export const metadata = pageMetadata({ path: "/" });
+
 export default async function Home() {
-  const [products, { whatsapp }] = await Promise.all([getProducts(), getSettings()]);
+  const [products, settings] = await Promise.all([getProducts(), getSettings()]);
+  const { whatsapp } = settings;
 
   return (
     <Page>
+      <JsonLd data={storeData(settings)} />
       <Hero />
 
       <section className="px-4 pt-6">
@@ -39,7 +45,7 @@ export default async function Home() {
         <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:grid sm:grid-cols-6">
           {categories.map((category) => (
             <li key={category.id} className="w-24 shrink-0 snap-start sm:w-auto">
-              <Link href={`/shop?category=${category.id}`} transitionTypes={["nav-forward"]} className="press block text-center">
+              <Link href={shopPath(category.id)} transitionTypes={["nav-forward"]} className="press block text-center">
                 <span className="relative block aspect-square overflow-hidden rounded-2xl">
                   <Image src={category.image} alt="" fill sizes="(min-width: 640px) 220px, 96px" className="object-cover" />
                 </span>
@@ -69,7 +75,7 @@ export default async function Home() {
           <section key={collection.id} className="px-4 pb-6">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-2xl font-bold text-plum">{collection.name}</h2>
-              <ViewAll href={`/shop?category=${collection.id}`} />
+              <ViewAll href={shopPath(collection.id)} />
             </div>
             <ProductGrid products={items} morph={false} />
           </section>

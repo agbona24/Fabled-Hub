@@ -52,7 +52,7 @@ export function OrderActions({ id, status }: { id: number; status: OrderStatus }
         type="button"
         disabled={busy}
         onClick={() => window.confirm(`Delete order FH-${id} permanently?`) && remove.submit(form({}))}
-        className="press mt-4 self-start text-sm font-semibold text-red-700 underline"
+        className="press mt-4 min-h-11 self-start text-sm font-semibold text-red-700 underline"
       >
         Delete order record
       </button>

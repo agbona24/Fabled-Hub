@@ -44,7 +44,7 @@ async function Dashboard() {
           </li>
         ))}
       </ul>
-      <p className="-mt-2 text-xs text-neutral-500">Sales count confirmed and delivered orders, by the day they were placed.</p>
+      <p className="-mt-2 text-xs text-neutral-500">Sales count confirmed and delivered orders, by the day they were placed. Delivery fees are not included.</p>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tasks.map(({ label, value, href }) => (
@@ -107,14 +107,14 @@ async function Dashboard() {
               </li>
             ))}
           </ul>
-          {low.length > 6 && <Link href="/admin/products?show=low" className="mt-3 block text-sm font-semibold text-plum underline">See all {low.length}</Link>}
+          {low.length > 6 && <Link href="/admin/products?show=low" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-plum underline">See all {low.length}</Link>}
         </section>
       </div>
 
       <section className={card}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-bold text-plum">Latest orders</h2>
-          <Link href="/admin/orders" className="text-sm font-semibold text-plum underline">All orders</Link>
+          <Link href="/admin/orders" className="grid min-h-11 place-items-center text-sm font-semibold text-plum underline">All orders</Link>
         </div>
         {orders.length === 0 && <p className="text-sm text-neutral-500">Orders will appear here.</p>}
         <ul className="divide-y divide-blush">

@@ -9,7 +9,9 @@ import { Price } from "@/components/Price";
 import { ProductActions } from "@/components/ProductActions";
 import { ProductGrid } from "@/components/ProductCard";
 import { ShareButton } from "@/components/ShareButton";
-import { categories, formatNaira, galleryFor } from "@/lib/data";
+import { JsonLd } from "@/components/JsonLd";
+import { categories, formatNaira, galleryFor, shopPath } from "@/lib/data";
+import { breadcrumbData, crumbsFor, pageMetadata, productData, productDescription } from "@/lib/seo";
 import { getProducts } from "@/lib/server/products";
 import { getSettings } from "@/lib/server/settings";
 import { whatsappUrl } from "@/lib/phone";
@@ -24,10 +26,8 @@ export async function generateMetadata({ params }: PageProps<"/product/[id]">): 
   const { id } = await params;
   const products = await getProducts();
   const product = products.find((p) => p.id === id);
-  return {
-    title: product?.name,
-    openGraph: product && { title: product.name, images: [product.image] },
-  };
+  if (!product) return {};
+  return pageMetadata({ title: product.name, description: productDescription(product), path: `/product/${product.id}`, image: product.image });
 }
 
 // The boundary lets products added after the site was built load on first visit.
@@ -46,16 +46,23 @@ async function ProductView({ params }: { params: Promise<{ id: string }> }) {
   if (!product) notFound();
 
   const category = categories.find((c) => c.id === product.category);
+  const type = category?.types?.find((t) => t.id === product.type);
   const related = products.filter((p) => p.category === product.category && p.id !== id).slice(0, 4);
 
   return (
     <Page className="px-4 pt-3">
+      <JsonLd data={productData(product)} />
+      <JsonLd data={breadcrumbData([...crumbsFor(category?.id, type?.id), { name: product.name, path: `/product/${product.id}` }])} />
       <div className="md:grid md:grid-cols-2 md:gap-8">
         <Gallery key={product.id} productId={product.id} name={product.name} photos={galleryFor(product)} video={product.video} />
 
         <div className="flex flex-col gap-4 pt-4">
           {category && (
-            <Link href={`/shop?category=${category.id}`} className="press w-fit rounded-full bg-blush px-3 py-1 text-xs font-semibold text-plum">{category.name}</Link>
+            <nav aria-label="Category" className="flex flex-wrap gap-2">
+              {[category, ...(type ? [type] : [])].map((item) => (
+                <Link key={item.id} href={shopPath(category.id, item === type ? type.id : undefined)} className="press rounded-full bg-blush px-3 py-1.5 text-xs font-semibold text-plum">{item.name}</Link>
+              ))}
+            </nav>
           )}
           <h1 className="font-serif text-3xl text-plum md:text-4xl">{product.name}</h1>
           <div className="text-2xl">
@@ -67,6 +74,12 @@ async function ProductView({ params }: { params: Promise<{ id: string }> }) {
           </a>
           <ProductActions product={product} />
           <ShareButton title={product.name} />
+          {product.description && (
+            <section className="border-t border-blush pt-4">
+              <h2 className="mb-1 font-bold text-plum">Description</h2>
+              <p className="whitespace-pre-line text-neutral-700">{product.description}</p>
+            </section>
+          )}
         </div>
       </div>
 

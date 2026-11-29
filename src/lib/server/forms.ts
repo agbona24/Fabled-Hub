@@ -61,12 +61,24 @@ export function parseProduct(form: FormData) {
     if (sizes.length > 255) throw new FormError("The list of sizes is too long.");
   }
 
+  const description = String(form.get("description") ?? "").replace(/\r\n?/g, "\n").trim();
+  if (description.length > 2000) throw new FormError("The description is too long (up to 2000 characters).");
+
   const video = text(form, "video");
   if (video && (video.length > 500 || !parseVideo(video))) {
     throw new FormError("Video: paste the full link to a YouTube, TikTok, Instagram or Facebook video, or an .mp4 link. Short vm.tiktok.com links do not work: open the video and copy the address from the browser.");
   }
 
-  return { name, category: category.id, type: typeId || null, price, oldPrice, sizes, video: video || null, bestseller: form.get("bestseller") ? 1 : 0, hidden: form.get("hidden") ? 1 : 0 };
+  return { name, category: category.id, type: typeId || null, price, oldPrice, sizes, video: video || null, description: description || null, bestseller: form.get("bestseller") ? 1 : 0, hidden: form.get("hidden") ? 1 : 0 };
+}
+
+export function parseOrderDetails(form: FormData) {
+  const fee = text(form, "deliveryFee").replace(/[₦,\s]/g, "");
+  // Zero is allowed: free delivery.
+  if (fee && (!/^\d{1,8}$/.test(fee) || Number(fee) > MAX_PRICE)) throw new FormError("Delivery fee: enter a whole number of naira, for example 2500.");
+  const note = String(form.get("note") ?? "").replace(/\r\n?/g, "\n").trim();
+  if (note.length > 1000) throw new FormError("The note is too long (up to 1000 characters).");
+  return { deliveryFee: fee ? Number(fee) : null, paid: Boolean(form.get("paid")), note };
 }
 
 // Accepts a full link, with or without "https://". Empty hides the network.

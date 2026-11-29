@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DatabaseNotice } from "@/components/admin/DatabaseNotice";
 import { OrderBadge } from "@/components/admin/OrderBadge";
+import { Pager } from "@/components/admin/Pager";
 import { field } from "@/components/admin/ui";
 import { formatNaira } from "@/lib/data";
-import { formatDate, ORDER_STATUSES } from "@/lib/orders";
+import { formatDate, ORDER_STATUSES, PAGE_SIZE, pageNumber } from "@/lib/orders";
 import { requireAdmin } from "@/lib/server/auth";
 import { isDatabaseConfigured } from "@/lib/server/db";
-import { readOrders } from "@/lib/server/orders";
+import { countOrders, readOrders } from "@/lib/server/orders";
 
 type Search = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -19,11 +20,17 @@ async function Orders({ searchParams }: { searchParams: Search }) {
   if (!isDatabaseConfigured()) return <DatabaseNotice problem="missing" />;
   const status = ORDER_STATUSES.find((s) => s === params.status);
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 60) : "";
-  const orders = await readOrders({ status, search }).catch((error) => {
-    console.error(error);
-    return null;
-  });
-  if (!orders) return <DatabaseNotice problem="failed" />;
+  const result = await countOrders({ status, search })
+    .then(async (total) => {
+      const page = pageNumber(params.page, total);
+      return { total, page, orders: await readOrders({ status, search, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }) };
+    })
+    .catch((error) => {
+      console.error(error);
+      return null;
+    });
+  if (!result) return <DatabaseNotice problem="failed" />;
+  const { orders, total, page } = result;
   return (
     <>
       <Form action="/admin/orders" className="mb-3 flex gap-2">
@@ -33,15 +40,16 @@ async function Orders({ searchParams }: { searchParams: Search }) {
       </Form>
       <nav aria-label="Order status" className="mb-4 flex flex-wrap gap-2">
         {[undefined, ...ORDER_STATUSES].map((s) => (
-          <Link key={s ?? "all"} href={s ? `/admin/orders?status=${s}` : "/admin/orders"} aria-current={s === status ? "page" : undefined} className={`press rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${s === status ? "bg-plum text-white" : "bg-blush text-plum"}`}>
+          <Link key={s ?? "all"} href={s ? `/admin/orders?status=${s}` : "/admin/orders"} aria-current={s === status ? "page" : undefined} className={`press grid min-h-11 place-items-center rounded-full px-4 text-sm font-semibold capitalize ${s === status ? "bg-plum text-white" : "bg-blush text-plum"}`}>
             {s ?? "All"}
           </Link>
         ))}
       </nav>
       {orders.length === 0 && <p className="py-8 text-center">No orders found.</p>}
+      {total > 0 && <p className="mb-2 text-sm text-neutral-600">{total} order{total === 1 ? "" : "s"}</p>}
       {orders.length > 0 && (
         // A plain link, because this downloads a file rather than opening a screen.
-        <a href={`/admin/orders/export${status ? `?status=${status}` : ""}`} download className="mb-3 inline-block text-sm font-semibold text-plum underline">
+        <a href={`/admin/orders/export${status ? `?status=${status}` : ""}`} download className="mb-1 inline-flex min-h-11 items-center text-sm font-semibold text-plum underline">
           Download {status ?? "all"} orders (Excel / CSV)
         </a>
       )}
@@ -61,12 +69,16 @@ async function Orders({ searchParams }: { searchParams: Search }) {
                     <Image src={line.image} alt={line.name} fill sizes="44px" className="object-contain" />
                   </span>
                 ))}
-                <b className="ml-auto text-plum">{order.total === null ? "To be confirmed" : formatNaira(order.total)}</b>
+                <span className="ml-auto text-right">
+                  <b className="block text-plum">{order.total === null ? "To be confirmed" : formatNaira(order.total)}</b>
+                  {order.paid && <span className="text-xs font-bold text-green-700">Paid</span>}
+                </span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
+      <Pager path="/admin/orders" params={{ status, q: search }} page={page} total={total} />
     </>
   );
 }

@@ -1,17 +1,8 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Page } from "@/components/Page";
-import { ShopBrowser } from "@/components/ShopBrowser";
+import { ShopScreen } from "@/components/ShopScreen";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Shop" };
+export const metadata = pageMetadata({ title: "Shop Women's Fashion", description: "Browse women's chic wears, modest and corporate looks, night wear and gym wear. Order on WhatsApp.", path: "/shop" });
 
 export default function ShopPage() {
-  return (
-    <Page className="px-4 pt-4">
-      <h1 className="sr-only">Shop</h1>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-blush" />}>
-        <ShopBrowser />
-      </Suspense>
-    </Page>
-  );
+  return <ShopScreen />;
 }

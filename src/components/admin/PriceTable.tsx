@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { savePrices, setVisibility } from "@/app/admin/actions";
 import { categories } from "@/lib/data";
 import type { AdminProduct } from "@/lib/server/products";
@@ -20,6 +20,20 @@ function Table({ products, initialShow }: { products: AdminProduct[]; initialSho
   const { state, pending, onSubmit } = useAdminForm(savePrices);
   const [query, setQuery] = useState("");
   const visibility = useAdminForm(setVisibility);
+  // True while a price or stock box has been edited and not yet saved.
+  const [unsaved, setUnsaved] = useState(false);
+  const [savedAt, setSavedAt] = useState(state.done);
+  if (state.done && state.done !== savedAt) {
+    setSavedAt(state.done);
+    setUnsaved(false);
+  }
+  // Asks before a refresh or closing the tab would lose the edits.
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
   const [category, setCategory] = useState("");
   const [show, setShow] = useState(initialShow);
   const shown = (product: AdminProduct) =>
@@ -51,7 +65,7 @@ function Table({ products, initialShow }: { products: AdminProduct[]; initialSho
       </div>
       <p aria-live="polite" className="mb-2 text-sm text-neutral-600">{products.filter(shown).length} of {products.length} products</p>
       <Status state={visibility.state} />
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} onInput={() => setUnsaved(true)}>
         <ul className="flex flex-col gap-3">
           {products.map((product) => {
             const category = categories.find((c) => c.id === product.category);
@@ -72,8 +86,8 @@ function Table({ products, initialShow }: { products: AdminProduct[]; initialSho
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-stretch gap-1.5 text-center text-sm font-semibold text-plum">
-                    <Link href={`/admin/products/${product.id}`} className="press rounded-full border border-plum px-4 py-1.5">Edit</Link>
-                    <button type="button" disabled={visibility.pending} onClick={() => toggle(product)} aria-label={`${product.hidden ? "Show" : "Hide"} ${product.name}`} className="press rounded-full bg-blush px-4 py-1.5 disabled:opacity-60">{product.hidden ? "Show" : "Hide"}</button>
+                    <Link href={`/admin/products/${product.id}`} className="press grid min-h-11 place-items-center rounded-full border border-plum px-4">Edit</Link>
+                    <button type="button" disabled={visibility.pending} onClick={() => toggle(product)} aria-label={`${product.hidden ? "Show" : "Hide"} ${product.name}`} className="press min-h-11 rounded-full bg-blush px-4 disabled:opacity-60">{product.hidden ? "Show" : "Hide"}</button>
                   </div>
                 </div>
                 {/* The key refreshes the box when the saved price changes. */}
@@ -98,6 +112,7 @@ function Table({ products, initialShow }: { products: AdminProduct[]; initialSho
         </ul>
         {products.length === 0 && <p className="py-8 text-center">No products yet. Add your first one.</p>}
         <div className="sticky bottom-0 mt-3 flex flex-col gap-2 bg-[#fffafa] py-3">
+          {unsaved && <p role="status" className="text-center text-sm font-semibold text-amber-700">You have unsaved changes.</p>}
           <Status state={state} />
           <button type="submit" disabled={pending} className={button}>{pending ? "Saving…" : "Save prices and stock"}</button>
         </div>

@@ -2,10 +2,11 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DatabaseNotice } from "@/components/admin/DatabaseNotice";
+import { Pager } from "@/components/admin/Pager";
 import { field } from "@/components/admin/ui";
 import { customersFrom } from "@/lib/admin-stats";
 import { formatNaira } from "@/lib/data";
-import { formatDate } from "@/lib/orders";
+import { formatDate, PAGE_SIZE, pageNumber } from "@/lib/orders";
 import { whatsappUrl } from "@/lib/phone";
 import { requireAdmin } from "@/lib/server/auth";
 import { isDatabaseConfigured } from "@/lib/server/db";
@@ -15,7 +16,7 @@ async function Customers({ searchParams }: { searchParams: PageProps<"/admin/cus
   const params = await searchParams;
   await requireAdmin("/admin/customers");
   if (!isDatabaseConfigured()) return <DatabaseNotice problem="missing" />;
-  const orders = await readOrders({ limit: 5000 }).catch((error) => {
+  const orders = await readOrders({ limit: 10000 }).catch((error) => {
     console.error(error);
     return null;
   });
@@ -23,6 +24,7 @@ async function Customers({ searchParams }: { searchParams: PageProps<"/admin/cus
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 60) : "";
   const all = customersFrom(orders);
   const found = all.filter((c) => `${c.name} ${c.phone} ${c.email}`.toLowerCase().includes(search.toLowerCase()));
+  const page = pageNumber(params.page, found.length);
 
   return (
     <>
@@ -33,7 +35,7 @@ async function Customers({ searchParams }: { searchParams: PageProps<"/admin/cus
       <p className="mb-3 text-sm text-neutral-600">{found.length} of {all.length} customers</p>
       {found.length === 0 && <p className="py-8 text-center">{all.length ? "No customers found." : "Customers appear here after their first order."}</p>}
       <ul className="grid gap-3 md:grid-cols-2">
-        {found.slice(0, 200).map((customer) => (
+        {found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((customer) => (
           <li key={customer.key} className="flex flex-col gap-1 rounded-2xl bg-white p-4 text-sm shadow-sm">
             <b className="text-base">{customer.name}</b>
             <span>{customer.phone}</span>
@@ -44,12 +46,13 @@ async function Customers({ searchParams }: { searchParams: PageProps<"/admin/cus
             </span>
             <span className="text-xs text-neutral-500">Last order {formatDate(customer.lastOrder)}</span>
             <span className="mt-auto flex flex-wrap gap-2 pt-2">
-              <a href={whatsappUrl(customer.phone, `Hello ${customer.name}, this is Fabled Hub.`)} target="_blank" rel="noopener noreferrer" className="press rounded-full bg-plum px-4 py-2 font-semibold text-white">WhatsApp</a>
-              <Link href={`/admin/orders?q=${encodeURIComponent(customer.phone)}`} className="press rounded-full border border-plum px-4 py-2 font-semibold text-plum">Orders</Link>
+              <a href={whatsappUrl(customer.phone, `Hello ${customer.name}, this is Fabled Hub.`)} target="_blank" rel="noopener noreferrer" className="press grid min-h-11 place-items-center rounded-full bg-plum px-4 font-semibold text-white">WhatsApp</a>
+              <Link href={`/admin/orders?q=${encodeURIComponent(customer.phone)}`} className="press grid min-h-11 place-items-center rounded-full border border-plum px-4 font-semibold text-plum">Orders</Link>
             </span>
           </li>
         ))}
       </ul>
+      <Pager path="/admin/customers" params={{ q: search }} page={page} total={found.length} />
     </>
   );
 }

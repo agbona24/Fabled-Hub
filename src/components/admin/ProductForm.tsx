@@ -6,32 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { deleteProduct, saveProduct } from "@/app/admin/actions";
 import { categories, DEFAULT_SIZES, MAX_EXTRA_PHOTOS } from "@/lib/data";
 import type { AdminProduct } from "@/lib/server/products";
+import { AiWriter } from "./AiWriter";
+import { shrink } from "./shrink";
 import { button, field, Status } from "./ui";
 import { useAdminForm } from "./useAdminForm";
 
-const MAX_SIDE = 1600;
-// Small enough that a main photo and every extra photo fit in one upload.
-const MAX_BYTES = 420_000;
-
-// Shrinks a phone photo before upload, so pages load quickly and the database stays small.
-async function shrink(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d")!;
-  for (let side = MAX_SIDE, quality = 0.85; ; side = Math.round(side * 0.85), quality = Math.max(0.7, quality - 0.05)) {
-    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (!blob) throw new Error("Could not read photo");
-    if (blob.size <= MAX_BYTES || side < 700) return new File([blob], "photo.jpg", { type: "image/jpeg" });
-  }
-}
-
-export function ProductForm({ product }: { product?: AdminProduct }) {
+export function ProductForm({ product, ai }: { product?: AdminProduct; ai: boolean }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const save = useAdminForm(saveProduct);
@@ -111,6 +91,16 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             ))}
           </select>
         </label>
+        <label className="text-sm font-semibold">
+          Description
+          <textarea name="description" rows={4} maxLength={2000} defaultValue={product?.description} placeholder="Fabric, fit, length, colours and when to wear it" className={`mt-1 ${field}`} />
+          <span className="mt-1 block text-xs font-normal text-neutral-500">Helps shoppers decide and helps Google find the item. Two to four honest sentences work well.</span>
+        </label>
+        {ai ? (
+          <AiWriter form={form} image={product?.image} />
+        ) : (
+          <p className="rounded-xl bg-blush p-3 text-xs">To have descriptions drafted from your photos, add <b>OPENAI_API_KEY</b> to your hosting settings and redeploy.</p>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm font-semibold">
             Price (₦)
@@ -159,7 +149,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                       <Image src={path} alt="Saved photo" fill sizes="140px" className="object-contain" />
                     </span>
                     {off && <input type="hidden" name="removePhoto" value={path} />}
-                    <button type="button" onClick={() => setRemoved(off ? removed.filter((p) => p !== path) : [...removed, path])} className="press text-xs font-semibold text-red-700 underline">{off ? "Keep" : "Remove"}</button>
+                    <button type="button" onClick={() => setRemoved(off ? removed.filter((p) => p !== path) : [...removed, path])} className="press min-h-11 text-xs font-semibold text-red-700 underline">{off ? "Keep" : "Remove"}</button>
                   </li>
                 );
               })}
@@ -168,7 +158,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   {/* A preview of a file on this device, so the image optimiser is not used. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.url} alt={`New photo ${photo.file.name}`} className="aspect-3/4 w-full rounded-lg bg-blush object-contain ring-2 ring-plum" />
-                  <button type="button" onClick={() => setAdded(added.filter((p) => p !== photo))} className="press text-xs font-semibold text-red-700 underline">Remove</button>
+                  <button type="button" onClick={() => setAdded(added.filter((p) => p !== photo))} className="press min-h-11 text-xs font-semibold text-red-700 underline">Remove</button>
                 </li>
               ))}
             </ul>

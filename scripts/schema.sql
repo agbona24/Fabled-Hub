@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS fh_products (
   full_image  VARCHAR(255) NULL,
   photos      TEXT         NULL COMMENT 'Extra photos, one address per line. NULL = use full_image',
   video       VARCHAR(500) NULL COMMENT 'Link to a video hosted elsewhere',
+  description TEXT         NULL,
   bestseller  TINYINT(1)   NOT NULL DEFAULT 0,
   hidden      TINYINT(1)   NOT NULL DEFAULT 0,
   position    INT          NOT NULL DEFAULT 0,
@@ -34,7 +35,10 @@ CREATE TABLE IF NOT EXISTS fh_orders (
   phone          VARCHAR(30)  NOT NULL,
   email          VARCHAR(150) NOT NULL,
   address        VARCHAR(300) NOT NULL,
-  total          INT UNSIGNED NULL COMMENT 'NULL when an item has no price yet',
+  total          INT UNSIGNED NULL COMMENT 'Items only. NULL when an item has no price yet',
+  delivery_fee   INT UNSIGNED NULL,
+  paid           TINYINT(1)   NOT NULL DEFAULT 0,
+  note           VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'Seen only in the admin',
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB AUTO_INCREMENT=1001 DEFAULT CHARSET=utf8mb4;
 

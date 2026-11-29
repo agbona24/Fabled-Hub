@@ -1,6 +1,6 @@
 import { formatNaira } from "./data";
 
-export type OrderLine = { name: string; size: string; quantity: number; price?: number; image: string };
+export type OrderLine = { productId?: string; name: string; size: string; quantity: number; price?: number; image: string };
 export type Customer = { name: string; phone: string; email: string; address: string };
 
 // The WhatsApp message for an order. "origin" turns photo paths into full links.

@@ -38,38 +38,46 @@ export type Slide = {
 
 export const slides: Slide[] = [
   { title: ["Style", "for Every", "Moment"], text: "Chic Wears, Night Wears, Gym Wears & More", image: "/images/hero-satin.jpg", wide: "dark" },
-  { title: ["Modest", "and", "Elegant"], text: "Beautiful modesty wears for every occasion", image: "/images/hero-modesty.jpg", wide: "light", href: "/shop?category=modesty" },
-  { title: ["Corporate", "Modesty", "Wears"], text: "Smart and elegant looks for work", image: "/images/hero-corporate.jpg", wide: "light", href: "/shop?category=modesty&type=corporate" },
-  { title: ["Soft Nights"], image: "/images/hero-night.jpg", wide: "photo", href: "/shop?category=night" },
+  { title: ["Modest", "and", "Elegant"], text: "Beautiful modesty wears for every occasion", image: "/images/hero-modesty.jpg", wide: "light", href: "/shop/modesty" },
+  { title: ["Corporate", "Modesty", "Wears"], text: "Smart and elegant looks for work", image: "/images/hero-corporate.jpg", wide: "light", href: "/shop/modesty/corporate" },
+  { title: ["Soft Nights"], image: "/images/hero-night.jpg", wide: "photo", href: "/shop/night" },
   { title: ["Cosy", "Holiday", "Mood"], text: "Festive pyjama sets for the season", image: "/images/grinch-mode-pyjama-set.jpg" },
 ];
 
-export type Category = {
-  id: string;
-  name: string;
+// "title" and "intro" appear on the category's own page and in search results.
+type Section = { id: string; name: string; title: string; intro: string };
+
+export type Category = Section & {
   image: string;
   // Smaller groups inside a category. A product joins one with its "type" field.
-  types?: { id: string; name: string }[];
+  types?: Section[];
 };
 
 export const categories: Category[] = [
-  { id: "chic", name: "Chic Wears", image: "/images/cat-chic.jpg" },
+  { id: "chic", name: "Chic Wears", image: "/images/cat-chic.jpg", title: "Chic Wears for Women", intro: "Stylish dresses and outfits for women, for outings, parties and everyday elegance. Order on WhatsApp." },
   {
     id: "modesty",
     name: "Modesty Wears",
     image: "/images/cat-modesty.jpg",
+    title: "Modest Wear for Women",
+    intro: "Modest outfits for women: khimars, abayas, hijabs and smart corporate looks. Order on WhatsApp.",
     types: [
-      { id: "khimar", name: "Khimar" },
-      { id: "abaya", name: "Abaya" },
-      { id: "corporate", name: "Corporate" },
-      { id: "hijab", name: "Hijabs" },
+      { id: "khimar", name: "Khimar", title: "Khimars and Khimar Gowns", intro: "Flowing khimars that give full, comfortable coverage for prayer, outings and everyday wear." },
+      { id: "abaya", name: "Abaya", title: "Abayas for Women", intro: "Abayas for women who love an elegant, modest look for events, worship and daily wear." },
+      { id: "corporate", name: "Corporate", title: "Corporate Modest Wear for Women", intro: "Smart, modest outfits for the office, meetings and professional occasions." },
+      { id: "hijab", name: "Hijabs", title: "Hijabs for Women", intro: "Hijabs to complete your modest outfits, for work, school and special days." },
     ],
   },
-  { id: "night", name: "Night Wears", image: "/images/cat-night.jpg" },
-  { id: "gym", name: "Gym Wears", image: "/images/cat-gym.jpg" },
-  { id: "casual", name: "Casual Wears", image: "/images/cat-casual.jpg" },
-  { id: "accessories", name: "Accessories", image: "/images/cat-accessories.svg" },
+  { id: "night", name: "Night Wears", image: "/images/cat-night.jpg", title: "Night Wear and Pyjama Sets for Women", intro: "Soft pyjama sets and sleepwear for women, made for restful nights and relaxed mornings." },
+  { id: "gym", name: "Gym Wears", image: "/images/cat-gym.jpg", title: "Gym Wear for Women", intro: "Women's activewear sets, jumpsuits and rompers for workouts and active days." },
+  { id: "casual", name: "Casual Wears", image: "/images/cat-casual.jpg", title: "Casual Wear for Women", intro: "Easy everyday pieces for women that you can dress up or down." },
+  { id: "accessories", name: "Accessories", image: "/images/cat-accessories.svg", title: "Women's Fashion Accessories", intro: "Accessories to finish your look." },
 ];
+
+// The address of a category's page, e.g. /shop/modesty/abaya.
+export function shopPath(category?: string, type?: string) {
+  return ["/shop", category, type].filter(Boolean).join("/");
+}
 
 // PLACEHOLDER SIZES: change these to the sizes you actually stock.
 export const DEFAULT_SIZES = ["S", "M", "L", "XL", "XXL"];
@@ -90,6 +98,8 @@ export type Product = {
   fullImage?: string;
   // Extra photos uploaded in the admin. When set, these replace fullImage.
   photos?: string[];
+  // Fabric, fit and occasion, shown on the product page and used by search engines.
+  description?: string;
   // A link to a video on YouTube, TikTok, Instagram or Facebook, or to an .mp4 file.
   video?: string;
   // Shown under "Bestsellers" on the homepage. "View All" shows every product.
@@ -118,8 +128,8 @@ export function isOnSale(product: Product) {
 
 // Shop filters that gather products from every category.
 export const collections = [
-  { id: "new", name: "New Arrivals", includes: (product: Product) => Boolean(product.isNew) },
-  { id: "sale", name: "Sale", includes: isOnSale },
+  { id: "new", name: "New Arrivals", title: "New Arrivals in Women's Fashion", intro: "The latest pieces added to Fabled Hub.", includes: (product: Product) => Boolean(product.isNew) },
+  { id: "sale", name: "Sale", title: "Women's Fashion on Sale", intro: "Pieces with reduced prices, while stock lasts.", includes: isOnSale },
 ];
 
 // Starting catalog with DUMMY PRICES. Used until a database is connected, and

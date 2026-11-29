@@ -73,6 +73,9 @@ type OrderRow = RowDataPacket & {
   email: string;
   address: string;
   total: number | null;
+  delivery_fee: number | null;
+  paid: number;
+  note: string;
   created: number;
 };
 
@@ -80,7 +83,7 @@ const SELECT = "SELECT *, UNIX_TIMESTAMP(created_at) AS created FROM fh_orders";
 
 async function withItems(rows: OrderRow[]): Promise<Order[]> {
   if (rows.length === 0) return [];
-  const [items] = await db().query<(RowDataPacket & { order_id: number; name: string; size: string; quantity: number; price: number | null; image: string })[]>(
+  const [items] = await db().query<(RowDataPacket & { order_id: number; product_id: string; name: string; size: string; quantity: number; price: number | null; image: string })[]>(
     "SELECT * FROM fh_order_items WHERE order_id IN (?) ORDER BY id",
     [rows.map((r) => r.id)],
   );
@@ -89,13 +92,17 @@ async function withItems(rows: OrderRow[]): Promise<Order[]> {
     status: r.status,
     customer: { name: r.customer_name, phone: r.phone, email: r.email, address: r.address },
     total: r.total,
+    deliveryFee: r.delivery_fee ?? undefined,
+    paid: Boolean(r.paid),
+    note: r.note ?? "",
     createdAt: Number(r.created) * 1000,
-    lines: items.filter((i) => i.order_id === r.id).map((i) => ({ name: i.name, size: i.size, quantity: i.quantity, price: i.price ?? undefined, image: i.image })),
+    lines: items.filter((i) => i.order_id === r.id).map((i) => ({ productId: i.product_id, name: i.name, size: i.size, quantity: i.quantity, price: i.price ?? undefined, image: i.image })),
   }));
 }
 
-// The newest orders, optionally with one status or matching a name, phone or order number.
-export async function readOrders({ status, search, limit = 200 }: { status?: OrderStatus; search?: string; limit?: number } = {}) {
+type Filter = { status?: OrderStatus; search?: string };
+
+function matching({ status, search }: Filter) {
   const where: string[] = [];
   const values: string[] = [];
   if (status) {
@@ -107,8 +114,26 @@ export async function readOrders({ status, search, limit = 200 }: { status?: Ord
     const like = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
     values.push(like, like, like);
   }
-  const [rows] = await db().query<OrderRow[]>(`${SELECT} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC LIMIT ${Math.trunc(limit)}`, values);
+  return { where: where.length ? `WHERE ${where.join(" AND ")}` : "", values };
+}
+
+// The newest orders, optionally with one status or matching a name, phone or order number.
+export async function readOrders({ limit = 200, offset = 0, ...filter }: Filter & { limit?: number; offset?: number } = {}) {
+  const { where, values } = matching(filter);
+  const [rows] = await db().query<OrderRow[]>(`${SELECT} ${where} ORDER BY id DESC LIMIT ${Math.trunc(limit)} OFFSET ${Math.trunc(offset)}`, values);
   return withItems(rows);
+}
+
+export async function countOrders(filter: Filter = {}) {
+  const { where, values } = matching(filter);
+  const [[row]] = await db().query<(RowDataPacket & { total: number })[]>(`SELECT COUNT(*) AS total FROM fh_orders ${where}`, values);
+  return Number(row.total);
+}
+
+// Delivery fee, payment and a private note.
+export async function updateOrderDetails(id: number, details: { deliveryFee: number | null; paid: boolean; note: string }) {
+  const [result] = await db().execute<ResultSetHeader>("UPDATE fh_orders SET delivery_fee = ?, paid = ?, note = ? WHERE id = ?", [details.deliveryFee, details.paid ? 1 : 0, details.note, id]);
+  if (result.affectedRows === 0) throw new OrderError("This order no longer exists.");
 }
 
 export async function countNewOrders() {

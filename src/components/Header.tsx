@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { NavLinks } from "./Nav";
 import { BackIcon, BagIcon, SearchIcon } from "./icons";
 
 export function Header() {
-  const pathname = usePathname();
+  // The first part of the address ("shop", "cart"…); null on the home page. On the live
+  // server the home page's full address is not reliably "/", so it is not used here.
+  const section = useSelectedLayoutSegment();
   const router = useRouter();
 
-  if (pathname.startsWith("/admin")) return null;
+  if (section === "admin") return null;
 
   const goBack = () => {
     // Visitors who opened a shared link have no history, so send them to the shop.
@@ -21,7 +23,7 @@ export function Header() {
     <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-20 border-b border-blush bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-lg">
       <div className="mx-auto grid max-w-6xl grid-cols-[2.5rem_1fr_2.5rem] items-center px-4 py-2 md:grid-cols-[1fr_auto_1fr]">
         <div>
-          {pathname !== "/" && (
+          {section !== null && (
             <button type="button" onClick={goBack} aria-label="Go back" className="press -ml-1 grid size-10 place-items-center rounded-full">
               <BackIcon className="size-7" />
             </button>

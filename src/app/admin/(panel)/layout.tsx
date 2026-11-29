@@ -10,7 +10,7 @@ async function NewOrders() {
   const count = await countNewOrders().catch(() => 0);
   if (!count) return null;
   return (
-    <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">
+    <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-red-700 px-1.5 text-xs font-bold text-white">
       {count}
       <span className="sr-only"> new</span>
     </span>

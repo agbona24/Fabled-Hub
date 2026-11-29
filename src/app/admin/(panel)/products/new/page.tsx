@@ -1,13 +1,17 @@
 import { Suspense } from "react";
 import { DatabaseNotice } from "@/components/admin/DatabaseNotice";
 import { ProductForm } from "@/components/admin/ProductForm";
+import { isAiConfigured } from "@/lib/server/ai";
 import { requireAdmin } from "@/lib/server/auth";
 import { isDatabaseConfigured } from "@/lib/server/db";
+
+// Time allowed for "Write with AI" to answer.
+export const maxDuration = 60;
 
 async function NewProduct() {
   await requireAdmin();
   if (!isDatabaseConfigured()) return <DatabaseNotice problem="missing" />;
-  return <ProductForm />;
+  return <ProductForm ai={isAiConfigured()} />;
 }
 
 export default function NewProductPage() {

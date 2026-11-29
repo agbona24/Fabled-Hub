@@ -22,6 +22,10 @@ Add the same settings as environment variables on your host, including `SITE_URL
 
 The WhatsApp number, phone, address and social links are edited in **Admin → Settings**. Banner slides and categories are in `src/lib/data.ts`.
 
+Each category has its own page (such as `/shop/modesty/abaya`) with its title and introduction set in `src/lib/data.ts`. Empty categories are hidden from search engines until they have products.
+
+**Write with AI** (optional): set `OPENAI_API_KEY` and the product form can draft a name and description from the main photo. The photo and typed details are sent to OpenAI, and each draft is charged to your OpenAI account. Nothing is published until you save.
+
 Product videos are links to YouTube, TikTok, Instagram, Facebook or an `.mp4` file, so they use no hosting storage.
 
 After pulling an update that adds database fields, run `npm run db:setup` again. It never overwrites saved data.

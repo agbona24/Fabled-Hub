@@ -17,13 +17,17 @@ try {
   await db.query(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
   // Adds columns introduced after a database was first set up.
   const added = [
-    ["stock", "INT UNSIGNED NULL AFTER old_price"],
-    ["photos", "TEXT NULL AFTER full_image"],
-    ["video", "VARCHAR(500) NULL AFTER photos"],
+    ["fh_products", "stock", "INT UNSIGNED NULL AFTER old_price"],
+    ["fh_products", "photos", "TEXT NULL AFTER full_image"],
+    ["fh_products", "video", "VARCHAR(500) NULL AFTER photos"],
+    ["fh_products", "description", "TEXT NULL AFTER video"],
+    ["fh_orders", "delivery_fee", "INT UNSIGNED NULL AFTER total"],
+    ["fh_orders", "paid", "TINYINT(1) NOT NULL DEFAULT 0 AFTER delivery_fee"],
+    ["fh_orders", "note", "VARCHAR(1000) NOT NULL DEFAULT '' AFTER paid"],
   ];
-  for (const [column, definition] of added) {
-    const [found] = await db.query(`SHOW COLUMNS FROM fh_products LIKE '${column}'`);
-    if (found.length === 0) await db.query(`ALTER TABLE fh_products ADD COLUMN ${column} ${definition}`);
+  for (const [table, column, definition] of added) {
+    const [found] = await db.query(`SHOW COLUMNS FROM ${table} LIKE '${column}'`);
+    if (found.length === 0) await db.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
   console.log("Tables are ready.");
 

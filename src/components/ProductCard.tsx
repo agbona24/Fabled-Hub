@@ -11,7 +11,8 @@ import { NotifyMe } from "./NotifyMe";
 import { Price } from "./Price";
 import { CartIcon } from "./icons";
 
-export function ProductCard({ product, morph = true }: { product: Product; morph?: boolean }) {
+// "eager" loads the photo at once, for cards visible when the page opens.
+export function ProductCard({ product, morph = true, eager = false }: { product: Product; morph?: boolean; eager?: boolean }) {
   const href = `/product/${product.id}`;
 
   return (
@@ -20,7 +21,7 @@ export function ProductCard({ product, morph = true }: { product: Product; morph
         <Link href={href} transitionTypes={["nav-forward"]} className="press block">
           <ViewTransition name={morph ? `photo-${product.id}` : undefined} share="morph" default="none">
             <div className="zoom-in relative aspect-3/4 overflow-hidden rounded-2xl bg-blush">
-              <Image src={product.image} alt={product.name} fill sizes="(min-width: 768px) 280px, 45vw" className="object-contain" />
+              <Image src={product.image} alt={product.name} fill loading={eager ? "eager" : "lazy"} sizes="(min-width: 768px) 280px, 45vw" className="object-contain" />
             </div>
           </ViewTransition>
         </Link>
@@ -52,10 +53,10 @@ export function ProductCard({ product, morph = true }: { product: Product; morph
   );
 }
 
-export function ProductGrid({ products, morph = true }: { products: Product[]; morph?: boolean }) {
+export function ProductGrid({ products, morph = true, eager = 0 }: { products: Product[]; morph?: boolean; eager?: number }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-5">
-      {products.map((product) => <ProductCard key={product.id} product={product} morph={morph} />)}
+      {products.map((product, i) => <ProductCard key={product.id} product={product} morph={morph} eager={i < eager} />)}
     </div>
   );
 }

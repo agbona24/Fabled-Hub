@@ -19,6 +19,7 @@ type Row = RowDataPacket & {
   full_image: string | null;
   photos: string | null;
   video: string | null;
+  description: string | null;
   bestseller: number;
   hidden: number;
   is_new: number;
@@ -37,6 +38,7 @@ function toProduct(row: Row): AdminProduct {
     image: row.image,
     photos: row.photos?.split("\n").filter(Boolean) ?? (row.full_image ? [row.full_image] : []),
     video: row.video ?? undefined,
+    description: row.description || undefined,
     bestseller: Boolean(row.bestseller),
     hidden: Boolean(row.hidden),
     isNew: Boolean(row.is_new),

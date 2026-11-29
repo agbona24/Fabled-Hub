@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const status = ORDER_STATUSES.find((s) => s === asked);
   const orders = await readOrders({ status, limit: 10000 });
   const csv = toCsv([
-    ["Order", "Date", "Status", "Name", "Phone", "Email", "Address", "Items", "Total (NGN)"],
+    ["Order", "Date", "Status", "Name", "Phone", "Email", "Address", "Items", "Items total (NGN)", "Delivery fee (NGN)", "Paid", "Note"],
     ...orders.map((o) => [
       `FH-${o.id}`,
       formatDate(o.createdAt),
@@ -23,6 +23,9 @@ export async function GET(request: Request) {
       o.customer.address,
       o.lines.map((l) => `${l.quantity} x ${l.name}${l.size ? ` (${l.size})` : ""}`).join("; "),
       o.total ?? "",
+      o.deliveryFee ?? "",
+      o.paid ? "Yes" : "No",
+      o.note,
     ]),
   ]);
   return new Response(csv, {

@@ -6,15 +6,17 @@ import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/server/auth";
-import { checkOldPrice, FormError, parseImage, parseImages, parsePrice, parseProduct, parseSettings, parseStock, slugify, text } from "@/lib/server/forms";
-import { changeOrderStatus, OrderError, removeOrder } from "@/lib/server/orders";
-import { clearAttempts, countAttempt, isLimited } from "@/lib/server/rate-limit";
+import { checkOldPrice, FormError, parseImage, parseImages, parseOrderDetails, parsePrice, parseProduct, parseSettings, parseStock, slugify, text } from "@/lib/server/forms";
+import { changeOrderStatus, OrderError, removeOrder, updateOrderDetails } from "@/lib/server/orders";
+import { clearAttempts, countAttempt, isLimited, tooMany } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/db";
 import { readAllProducts, readProduct } from "@/lib/server/products";
 import { removeUnusedImages, transaction } from "@/lib/server/transaction";
 import type { OrderStatus } from "@/lib/orders";
+import { categories } from "@/lib/data";
+import { AiError, isAiConfigured, writeProductCopy } from "@/lib/server/ai";
 
-export type ActionState = { error?: string; message?: string; done?: number };
+export type ActionState = { error?: string; message?: string; done?: number; copy?: { name: string; description: string } };
 
 export async function login(_: ActionState, form: FormData): Promise<ActionState> {
   // Slows down password guessing: five wrong tries per visitor every 15 minutes.
@@ -39,7 +41,7 @@ export async function logout() {
 }
 
 function failure(error: unknown): ActionState {
-  if (error instanceof FormError || error instanceof OrderError) return { error: error.message };
+  if (error instanceof FormError || error instanceof OrderError || error instanceof AiError) return { error: error.message };
   console.error(error);
   return { error: "Could not save. Check the database connection and try again." };
 }
@@ -100,14 +102,14 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
     const kept = (existing?.photos ?? []).filter((path) => !removed.has(path) && path !== image);
     const extras = [...kept, ...morePhotos.map((upload) => `/media/${upload.id}`)];
     if (extras.length > MAX_EXTRA_PHOTOS) throw new FormError(`A product can have ${MAX_EXTRA_PHOTOS} extra photos. Remove some first.`);
-    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, extras.join("\n"), fields.bestseller, fields.hidden, fields.video];
+    const values = [fields.name, fields.category, fields.type, fields.price, fields.oldPrice, fields.sizes, image, extras.join("\n"), fields.bestseller, fields.hidden, fields.video, fields.description];
 
     await transaction(async (connection) => {
       for (const upload of [photo, ...morePhotos]) {
         if (upload) await connection.execute("INSERT INTO fh_images (id, mime, data) VALUES (?, ?, ?)", [upload.id, upload.mime, upload.data]);
       }
       if (existing) {
-        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, photos=?, full_image=NULL, bestseller=?, hidden=?, video=? WHERE id=?", [...values, id]);
+        await connection.execute("UPDATE fh_products SET name=?, category=?, type=?, price=?, old_price=?, sizes=?, image=?, photos=?, full_image=NULL, bestseller=?, hidden=?, video=?, description=? WHERE id=?", [...values, id]);
         if (stockEdited) await connection.execute("UPDATE fh_products SET stock = ? WHERE id = ?", [stock, id]);
       } else {
         const base = slugify(fields.name);
@@ -115,7 +117,7 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
         for (let n = 1; ; n++) {
           const newId = n === 1 ? base : `${base}-${n}`;
           const [result] = await connection.execute<ResultSetHeader>(
-            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, photos, bestseller, hidden, video, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
+            "INSERT IGNORE INTO fh_products (id, name, category, type, price, old_price, sizes, image, photos, bestseller, hidden, video, description, stock, position) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
             [newId, ...values, stock],
           );
           if (result.affectedRows === 1) break;
@@ -160,6 +162,17 @@ export async function setOrderStatus(_: ActionState, form: FormData): Promise<Ac
   }
 }
 
+export async function saveOrderDetails(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    await updateOrderDetails(Number(form.get("id")), parseOrderDetails(form));
+    refresh();
+    return { message: "Saved.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 export async function deleteOrder(_: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin();
   try {
@@ -191,6 +204,29 @@ export async function saveSettings(_: ActionState, form: FormData): Promise<Acti
     updateTag("settings");
     refresh();
     return { message: "Settings saved.", done: Date.now() };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function writeCopy(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    if (!isAiConfigured()) return { error: "Add OPENAI_API_KEY to use this." };
+    // Guards against accidental repeated charges.
+    if (tooMany("ai-copy", 40)) return { error: "That is a lot of drafts. Try again in a few minutes." };
+    const photo = await parseImage(form, "photo");
+    if (!photo) throw new FormError("Choose the main photo first.");
+    const [categoryId, typeId] = text(form, "category").split("/");
+    const category = categories.find((c) => c.id === categoryId);
+    const type = category?.types?.find((t) => t.id === typeId);
+    const copy = await writeProductCopy({
+      photo,
+      category: [category?.name, type?.name].filter(Boolean).join(", "),
+      name: text(form, "name").slice(0, 150),
+      notes: text(form, "description").slice(0, 2000),
+    });
+    return { message: "Draft ready. Check every detail, then save the product.", copy };
   } catch (error) {
     return failure(error);
   }
