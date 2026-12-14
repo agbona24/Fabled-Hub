@@ -1,101 +1,73 @@
-import Image from "next/image";
-import Link from "next/link";
-import { Hero } from "@/components/Hero";
-import { Page } from "@/components/Page";
-import { ProductGrid } from "@/components/ProductCard";
-import { ArrowIcon, CardIcon, DiamondIcon, ReturnIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 import { JsonLd } from "@/components/JsonLd";
-import { categories, collections, shopPath } from "@/lib/data";
+import { Page } from "@/components/Page";
+import { Campaign } from "@/components/home/Campaign";
+import { CategoryShowcase } from "@/components/home/CategoryShowcase";
+import { Confidence } from "@/components/home/Confidence";
+import { CuratedCollections, type Shelf } from "@/components/home/CuratedCollections";
+import { FinalCta } from "@/components/home/FinalCta";
+import { HomeMotion } from "@/components/home/HomeMotion";
+import { HomeHero } from "@/components/home/HomeHero";
+import { ShopTheLook, type ShoppableLook } from "@/components/home/ShopTheLook";
+import { categories, looks, shopPath, type Product } from "@/lib/data";
+import { whatsappUrl } from "@/lib/phone";
 import { pageMetadata, storeData } from "@/lib/seo";
+import { getMostOrdered } from "@/lib/server/popular";
 import { getProducts } from "@/lib/server/products";
 import { getSettings } from "@/lib/server/settings";
-import { whatsappUrl } from "@/lib/phone";
-
-const promises = [
-  { label: "Premium Quality", Icon: DiamondIcon },
-  { label: "Nationwide Delivery", Icon: TruckIcon },
-  { label: "Secure Payment", Icon: CardIcon },
-  { label: "Easy Returns", Icon: ReturnIcon },
-];
-
-function ViewAll({ href = "/shop" }: { href?: string }) {
-  return (
-    <Link href={href} transitionTypes={["nav-forward"]} className="press flex shrink-0 items-center gap-1 text-sm font-semibold text-plum">
-      View All <ArrowIcon className="size-4" />
-    </Link>
-  );
-}
 
 export const metadata = pageMetadata({ path: "/" });
 
+// The collection told as a story in the campaign section.
+const CAMPAIGN_CATEGORY = "modesty";
+
 export default async function Home() {
-  const [products, settings] = await Promise.all([getProducts(), getSettings()]);
+  const [products, settings, mostOrdered] = await Promise.all([getProducts(), getSettings(), getMostOrdered()]);
   const { whatsapp } = settings;
 
+  // Curated shelves. Each product appears on one shelf only, in this order of priority.
+  const shown = new Set<string>();
+  const take = (items: Product[], limit = 8) => {
+    const fresh = items.filter((p) => !shown.has(p.id)).slice(0, limit);
+    fresh.forEach((p) => shown.add(p.id));
+    return fresh;
+  };
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const shelves: Shelf[] = [
+    { id: "trending", name: "Trending Now", note: "The pieces we are loving right now.", href: "/shop", products: take(products.filter((p) => p.bestseller)) },
+    { id: "new", name: "New Arrivals", note: "Added to Fabled Hub in the last 30 days.", href: shopPath("new"), products: take(products.filter((p) => p.isNew)) },
+    { id: "loved", name: "Most Loved", note: "Most ordered by our customers over the last 90 days.", href: "/shop", products: take(mostOrdered.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p))) },
+    { id: "more", name: "More to Explore", note: "More pieces from across the collections.", href: "/shop", products: take(products) },
+  ].filter((shelf) => shelf.products.length > 0);
+
+  // Only looks whose products are all in the shop right now.
+  const shoppableLooks: ShoppableLook[] = looks.flatMap((look) => {
+    const items = look.items.map((item) => byId.get(item.productId));
+    return items.every(Boolean) ? [{ ...look, products: items as Product[] }] : [];
+  });
+
+  const campaign = categories.find((c) => c.id === CAMPAIGN_CATEGORY)!;
+  const corporate = campaign.types?.find((t) => t.id === "corporate");
+  const campaignHasProducts = products.some((p) => p.category === campaign.id);
+
   return (
-    <Page>
+    <Page bleed>
       <JsonLd data={storeData(settings)} />
-      <Hero />
-
-      <section className="px-4 pt-6">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-2xl font-bold text-plum">Shop by Category</h2>
-          <ViewAll />
-        </div>
-        <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:grid sm:grid-cols-6">
-          {categories.map((category) => (
-            <li key={category.id} className="w-24 shrink-0 snap-start sm:w-auto">
-              <Link href={shopPath(category.id)} transitionTypes={["nav-forward"]} className="press block text-center">
-                <span className="relative block aspect-square overflow-hidden rounded-2xl">
-                  <Image src={category.image} alt="" fill sizes="(min-width: 640px) 220px, 96px" className="object-cover" />
-                </span>
-                <span className="mt-1.5 block text-xs font-semibold sm:text-sm">{category.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="px-4 py-6">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-2xl font-bold text-plum">Bestsellers</h2>
-            <span className="rounded-lg bg-rose px-2 py-1 text-xs font-medium text-plum">🔥 Most Loved</span>
-          </div>
-          <ViewAll />
-        </div>
-        <ProductGrid products={products.filter((p) => p.bestseller)} />
-      </section>
-
-      {/* New Arrivals and Sale appear only when there is something to show. */}
-      {collections.map((collection) => {
-        const items = products.filter(collection.includes).slice(0, 4);
-        if (items.length === 0) return null;
-        return (
-          <section key={collection.id} className="px-4 pb-6">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-2xl font-bold text-plum">{collection.name}</h2>
-              <ViewAll href={shopPath(collection.id)} />
-            </div>
-            <ProductGrid products={items} morph={false} />
-          </section>
-        );
-      })}
-
-      <ul className="grid grid-cols-2 gap-4 bg-blush/50 p-4 sm:grid-cols-4 md:rounded-2xl">
-        {promises.map(({ label, Icon }) => (
-          <li key={label} className="flex items-center justify-center gap-2 text-sm font-semibold">
-            <Icon className="size-8 shrink-0 text-plum" />
-            <span className="w-20 leading-tight">{label}</span>
-          </li>
-        ))}
-      </ul>
-
-      <a href={whatsappUrl(whatsapp, "Hello Fabled Hub, I would like to place an order.")} target="_blank" rel="noopener noreferrer" className="press mx-4 mt-6 flex items-center justify-center gap-3 rounded-full bg-plum px-4 py-3.5 font-semibold text-white shadow-lg hover:bg-plum-dark md:mx-auto md:max-w-xl">
-        <WhatsAppIcon className="size-7" />
-        Chat on WhatsApp to Order
-        <ArrowIcon className="size-5" />
-      </a>
+      <HomeMotion />
+      <HomeHero />
+      <CategoryShowcase products={products} />
+      <CuratedCollections shelves={shelves} />
+      <Campaign
+        eyebrow={`The ${campaign.name} Edit`}
+        chapters={[
+          { title: "Modest and Elegant", text: campaign.intro.replace(/ Order on WhatsApp\.$/, ""), image: "/images/hero-modesty.jpg" },
+          ...(corporate ? [{ title: "Made for Work", text: corporate.intro, image: "/images/hero-corporate.jpg" }] : []),
+        ]}
+        href={campaignHasProducts ? shopPath(campaign.id) : undefined}
+        whatsapp={whatsappUrl(whatsapp, `Hello Fabled Hub, what ${campaign.name.toLowerCase()} do you have?`)}
+      />
+      <ShopTheLook looks={shoppableLooks} />
+      <Confidence whatsapp={whatsappUrl(whatsapp, "Hello Fabled Hub, I have a question.")} />
+      <FinalCta whatsapp={whatsappUrl(whatsapp, "Hello Fabled Hub, I would like to place an order.")} />
     </Page>
   );
 }

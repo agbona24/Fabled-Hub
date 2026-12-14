@@ -40,3 +40,6 @@ export const MenuIcon = icon(<path d="M4 6h16M4 12h16M4 18h16" />);
 export const CloseIcon = icon(<path d="M6 6l12 12M18 6 6 18" />);
 export const ExternalIcon = icon(<path d="M14 4h6v6m0-6-9 9M19 14v6H4V5h6" />);
 export const PlayIcon = icon(<path d="M8 5v14l11-7z" fill="currentColor" />);
+export const EyeIcon = icon(<><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>);
+export const ChevronIcon = icon(<path d="m6 9 6 6 6-6" />);
+export const SparkleIcon = icon(<path d="M12 3c.6 4.200 2.800 6.400 7 7-4.200.6-6.400 2.800-7 7-.6-4.200-2.800-6.400-7-7 4.200-.6 6.400-2.800 7-7z" />);

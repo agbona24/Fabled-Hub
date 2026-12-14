@@ -23,25 +23,26 @@ export function formatNaira(amount: number) {
   return `₦${amount.toLocaleString("en-NG")}`;
 }
 
-// To use a real photo, put it in public/images and change the path below.
-// "wide" is for a landscape banner photo with empty space on the left:
-// "dark" backgrounds get white text, "light" backgrounds get plum text.
-// "photo" is for a busy picture: only the title (top left) and button (bottom left) show.
-export type Slide = {
-  title: string[];
-  text?: string;
+// Home page "Shop the Look": styled photos with a marker on each item that is for sale.
+// "x" and "y" place the marker, as percentages from the photo's left and top edges.
+// "width" and "height" are the photo's size in pixels, so markers stay on the right spot.
+// A look only shows while all of its products are in the shop.
+export type Look = {
+  id: string;
+  title: string;
   image: string;
-  wide?: "dark" | "light" | "photo";
-  // Where "Shop Now" goes. Defaults to the full shop.
-  href?: string;
+  width: number;
+  height: number;
+  items: { productId: string; label: string; x: number; y: number }[];
 };
 
-export const slides: Slide[] = [
-  { title: ["Style", "for Every", "Moment"], text: "Chic Wears, Night Wears, Gym Wears & More", image: "/images/hero-satin.jpg", wide: "dark" },
-  { title: ["Modest", "and", "Elegant"], text: "Beautiful modesty wears for every occasion", image: "/images/hero-modesty.jpg", wide: "light", href: "/shop/modesty" },
-  { title: ["Corporate", "Modesty", "Wears"], text: "Smart and elegant looks for work", image: "/images/hero-corporate.jpg", wide: "light", href: "/shop/modesty/corporate" },
-  { title: ["Soft Nights"], image: "/images/hero-night.jpg", wide: "photo", href: "/shop/night" },
-  { title: ["Cosy", "Holiday", "Mood"], text: "Festive pyjama sets for the season", image: "/images/grinch-mode-pyjama-set.jpg" },
+export const looks: Look[] = [
+  { id: "date-night", title: "Date Night", image: "/images/front/black-floral-mesh-dress.jpg", width: 624, height: 1240, items: [{ productId: "black-floral-mesh-dress", label: "Mesh dress", x: 55, y: 50 }] },
+  { id: "studio-pink", title: "Studio Session", image: "/images/front/pink-open-back-jumpsuit.jpg", width: 638, height: 1022, items: [{ productId: "pink-open-back-jumpsuit", label: "Jumpsuit", x: 47, y: 42 }] },
+  { id: "weekend-romance", title: "Weekend Romance", image: "/images/heart-print-tiered-dress.jpg", width: 812, height: 1080, items: [{ productId: "heart-print-tiered-dress", label: "Tiered dress", x: 72, y: 56 }] },
+  { id: "morning-run", title: "Morning Run", image: "/images/front/blue-ombre-gym-set.jpg", width: 612, height: 1236, items: [{ productId: "blue-ombre-gym-set", label: "Gym set", x: 51, y: 44 }] },
+  { id: "slow-sunday", title: "Slow Sunday", image: "/images/front/cream-floral-sleep-set.jpg", width: 458, height: 1276, items: [{ productId: "cream-floral-sleep-set", label: "Sleep set", x: 43, y: 41 }] },
+  { id: "lilac-hour", title: "Lilac Hour", image: "/images/front/lilac-tee-and-shorts-set.jpg", width: 622, height: 1240, items: [{ productId: "lilac-tee-and-shorts-set", label: "Tee and shorts", x: 50, y: 40 }] },
 ];
 
 // "title" and "intro" appear on the category's own page and in search results.
