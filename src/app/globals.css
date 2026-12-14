@@ -122,6 +122,91 @@ button {
 @keyframes line-up { from { translate: 0 105%; } }
 @keyframes ping { from { opacity: 0.9; scale: 0.8; } to { opacity: 0; scale: 1.7; } }
 
+/* Cinematic hero. The photo sits in a framed window over the 3D satin; HomeMotion opens it
+   to full screen on scroll. Black widescreen bars part like a curtain when the page opens. */
+.hero-window {
+  clip-path: inset(5% 5% 46% 36% round 22px);
+}
+@media (min-width: 768px) {
+  .hero-window {
+    clip-path: inset(11% 5% 11% 57% round 28px);
+  }
+}
+.letterbox {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 5;
+  height: 50%;
+  background: #0c0208;
+  transform: scaleY(0);
+  pointer-events: none;
+}
+/* Fine moving film grain over the dark scenes. */
+.film-grain {
+  position: absolute;
+  inset: -50%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  background: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letterbox {
+    animation: curtain 1.4s cubic-bezier(0.76, 0, 0.24, 1) 0.15s backwards;
+  }
+  .hero-window {
+    animation: window-open 1.9s var(--ease-silk) 0.55s backwards;
+  }
+  .film-grain {
+    animation: grain 0.8s steps(4) infinite;
+  }
+  .scroll-cue::after {
+    animation: cue 2.4s var(--ease-silk) infinite;
+  }
+}
+@keyframes curtain { from { transform: scaleY(1); } }
+@keyframes window-open { from { clip-path: inset(50% 50% 50% 50% round 28px); } }
+@keyframes grain {
+  0% { translate: 0 0; }
+  25% { translate: -4% 3%; }
+  50% { translate: 3% -5%; }
+  75% { translate: -6% -2%; }
+}
+@keyframes cue { from { translate: -100% 0; } to { translate: 260% 0; } }
+
+/* The Spotlight: product cards stand in a 3D ring that turns (see ProductOrbit). */
+.orbit-scene {
+  perspective: 1500px;
+  perspective-origin: 50% 35%;
+}
+.orbit-ring {
+  --w: clamp(8.5rem, 17vw, 15rem);
+  --tilt: 0;
+  width: var(--w);
+  aspect-ratio: 3 / 4;
+  margin-left: calc(var(--w) / -2);
+  translate: 0 -50%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--w) * var(--radius) * -1)) rotateX(calc(var(--tilt) * 1deg)) rotateY(var(--rot, 0deg));
+}
+.orbit-card {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(var(--angle)) translateZ(calc(var(--w) * var(--radius)));
+  backface-visibility: hidden;
+  opacity: calc(0.12 + var(--face, 1) * 0.88);
+  filter: brightness(calc(0.4 + var(--face, 1) * 0.6));
+}
+
 /* Without motion, large screens show every collection card in rows instead of a sideways glide. */
 @media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
   [data-hscroll-track] {

@@ -27,11 +27,27 @@ export function HomeMotion() {
         if (img) gsap.fromTo(img, { scale: 1.18 }, { scale: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 95%", end: "bottom top", scrub: 0.6 } });
       });
 
-      // Hero: the photo sinks slowly and the words fade as you scroll away.
+      // Hero: the scene holds while the photo window opens to full screen, the words drift
+      // away at different speeds and the closing line arrives between widescreen bars.
       const hero = document.querySelector<HTMLElement>("[data-hero]");
-      if (hero) {
-        gsap.to("[data-parallax]", { yPercent: 14, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-        gsap.to("[data-hero-copy]", { y: -50, opacity: 0.15, ease: "none", scrollTrigger: { trigger: hero, start: "35% top", end: "bottom top", scrub: true } });
+      const heroStage = hero?.querySelector<HTMLElement>("[data-hero-stage]");
+      if (hero && heroStage) {
+        const wide = window.matchMedia("(min-width: 768px)").matches;
+        const runway = () => heroStage.offsetHeight * (wide ? 1.1 : 0.85);
+        gsap.set(heroStage, { position: "sticky", top: headerHeight() });
+        gsap.set(hero, { height: () => heroStage.offsetHeight + runway() });
+        const timeline = gsap.timeline({
+          scrollTrigger: { trigger: hero, start: () => `top ${headerHeight()}`, end: () => `+=${runway()}`, scrub: 1, invalidateOnRefresh: true },
+        });
+        timeline
+          .fromTo("[data-hero-window]", { clipPath: wide ? "inset(11% 5% 11% 57% round 28px)" : "inset(5% 5% 46% 36% round 22px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", duration: 1, ease: "power2.inOut" }, 0)
+          .fromTo("[data-hero-photo]", { scale: 1.2 }, { scale: 1, duration: 1.2, ease: "none" }, 0)
+          .to("[data-hero-line]", { y: (i: number) => -(3 - i) * 34, duration: 0.7, ease: "none" }, 0)
+          .to("[data-hero-copy]", { y: -70, autoAlpha: 0, duration: 0.55, ease: "power1.in" }, 0.12)
+          .to("[data-hero-shade]", { opacity: 1, duration: 0.5 }, 0.55)
+          .fromTo("[data-bar]", { scaleY: 0 }, { scaleY: 0.2, duration: 0.5, ease: "power2.inOut" }, 0.6)
+          .fromTo("[data-hero-end]", { autoAlpha: 0, y: 40, letterSpacing: "0.08em" }, { autoAlpha: 1, y: 0, letterSpacing: "0em", duration: 0.5, ease: "power2.out" }, 0.75)
+          .to({}, { duration: 0.3 });
       }
 
       // Background photos that move a little slower than the page.
