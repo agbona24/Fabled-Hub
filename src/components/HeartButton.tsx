@@ -12,7 +12,7 @@ export function HeartButton({ product, className = "" }: { product: Product; cla
       onClick={() => toggleWishlist(product.id)}
       aria-pressed={liked}
       aria-label={`Save ${product.name}`}
-      className={`press grid size-10 place-items-center rounded-full bg-white text-plum shadow ${className}`}
+      className={`press grid size-10 place-items-center rounded-full bg-ivory/95 text-plum shadow-sm hover:bg-white ${className}`}
     >
       {/* The key replays the pop animation when the heart is filled. */}
       <HeartIcon key={String(liked)} className={`size-5 ${liked ? "pop fill-plum" : ""}`} />

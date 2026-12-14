@@ -20,7 +20,7 @@ Add the same settings as environment variables on your host, including `SITE_URL
 - **Products:** add and edit products and photos, change prices in bulk, set stock.
 - **Orders:** see each order with photos and customer details. Confirming takes items out of stock; cancelling returns them.
 
-The WhatsApp number, phone, address and social links are edited in **Admin → Settings**. Banner slides and categories are in `src/lib/data.ts`.
+The WhatsApp number, phone, address and social links are edited in **Admin → Settings**. Categories and the home page's "Shop the Look" photos (with the position of each product marker) are in `src/lib/data.ts`. The home page itself is built from the components in `src/components/home/`.
 
 Each category has its own page (such as `/shop/modesty/abaya`) with its title and introduction set in `src/lib/data.ts`. Empty categories are hidden from search engines until they have products.
 

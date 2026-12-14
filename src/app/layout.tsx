@@ -1,18 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Serif_Display, Figtree } from "next/font/google";
+import { Cormorant_Garamond, Figtree } from "next/font/google";
 import { Suspense } from "react";
 import { Header } from "@/components/Header";
 import { ProductsProvider } from "@/components/ProductsProvider";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import { TabBar } from "@/components/Nav";
 import { Toast } from "@/components/Toast";
+import { QuickView } from "@/components/QuickView";
+import { SearchDialog } from "@/components/SearchDialog";
 import { getProducts } from "@/lib/server/products";
 import { getSettings } from "@/lib/server/settings";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const sans = Figtree({ variable: "--font-figtree", subsets: ["latin", "latin-ext"] });
-const serif = DM_Serif_Display({ variable: "--font-dm-serif", weight: "400", subsets: ["latin"] });
+const serif = Cormorant_Garamond({ variable: "--font-cormorant", weight: ["500", "600"], style: ["normal", "italic"], subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   // The public address of the site, used for link previews. Set SITE_URL when publishing.
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#fbf6f0",
   viewportFit: "cover",
 };
 
@@ -45,6 +47,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <TabBar />
             </Suspense>
             <Toast />
+            <SearchDialog />
+            <QuickView />
           </ProductsProvider>
         </SettingsProvider>
       </body>
