@@ -7,7 +7,6 @@ import { CuratedCollections, type Shelf } from "@/components/home/CuratedCollect
 import { FinalCta } from "@/components/home/FinalCta";
 import { HomeMotion } from "@/components/home/HomeMotion";
 import { HomeHero } from "@/components/home/HomeHero";
-import { ProductOrbit } from "@/components/home/ProductOrbit";
 import { ShopTheLook, type ShoppableLook } from "@/components/home/ShopTheLook";
 import { categories, looks, shopPath, type Product } from "@/lib/data";
 import { whatsappUrl } from "@/lib/phone";
@@ -46,11 +45,6 @@ export default async function Home() {
     return items.every(Boolean) ? [{ ...look, products: items as Product[] }] : [];
   });
 
-  // The Spotlight's 3D ring: bestsellers first, then the rest, photos only.
-  const spotlight = [...products.filter((p) => p.bestseller), ...products.filter((p) => !p.bestseller)]
-    .filter((p) => !p.image.endsWith(".svg"))
-    .slice(0, 10);
-
   const campaign = categories.find((c) => c.id === CAMPAIGN_CATEGORY)!;
   const corporate = campaign.types?.find((t) => t.id === "corporate");
   const campaignHasProducts = products.some((p) => p.category === campaign.id);
@@ -61,7 +55,6 @@ export default async function Home() {
       <HomeMotion />
       <HomeHero />
       <CategoryShowcase products={products} />
-      {spotlight.length >= 5 && <ProductOrbit products={spotlight} />}
       <CuratedCollections shelves={shelves} />
       <Campaign
         eyebrow={`The ${campaign.name} Edit`}

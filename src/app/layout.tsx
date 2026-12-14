@@ -8,7 +8,6 @@ import { TabBar } from "@/components/Nav";
 import { Toast } from "@/components/Toast";
 import { QuickView } from "@/components/QuickView";
 import { SearchDialog } from "@/components/SearchDialog";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { getProducts } from "@/lib/server/products";
 import { getSettings } from "@/lib/server/settings";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
@@ -38,7 +37,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} antialiased`}>
       <body>
-        <SmoothScroll />
         <SettingsProvider settings={settings}>
           <ProductsProvider products={products}>
             <Suspense>
